@@ -6,17 +6,22 @@ let S = blank(), edit = null;
 try { S = { ...S, ...JSON.parse(sessionStorage.getItem(K + '3') || '{}') }; } catch { }
 const save = () => { try { sessionStorage.setItem(K + '3', JSON.stringify(S)); } catch { } };
 let paid = false;
-// 열쇠 하나로 10번 뽑는다. 같은 내용을 다시 뽑는 것(인쇄 취소, 워드와 PDF 둘 다)은 세지 않는다.
+// 열쇠 하나로 10번 뽑는다. 똑같은 내용은 다시 뽑아도 세지 않고, 같은 공고 안에서 고쳐 뽑는 것은 3번까지 세지 않는다.
 // shortcut: 횟수를 이 브라우저에만 적어 다른 기기에서는 다시 10번이 됨. 나눠 쓰는 일이 보이면 서버 확인으로 바꾼다.
-const MAX = 10, order = () => (localStorage.getItem(K + '-key') || '').trim().split('.')[0];
+const MAX = 10, FREE_FIX = 3, order = () => (localStorage.getItem(K + '-key') || '').trim().split('.')[0];
 const used = () => { try { return JSON.parse(localStorage.getItem(K + '-used') || '{}'); } catch { return {}; } };
 const count = () => (used()[order()] || { n: 0 }).n;
+const hash = v => { let h = 0; for (const c of v) h = h * 31 + c.charCodeAt(0) | 0; return h; };
 function spend() {
   const { photo, tables } = resume(S), u = used(), x = u[order()] || { n: 0, last: 0 };
-  let h = 0; for (const c of JSON.stringify([photo, tables])) h = h * 31 + c.charCodeAt(0) | 0;
+  const h = hash(JSON.stringify([photo, tables])), job = hash(S.post.trim() || [S.job, S.kind, S.shop].join('|'));
   if (x.n && x.last === h) return true;
+  if (x.n && x.job === job && x.fix < FREE_FIX) {
+    u[order()] = { ...x, last: h, fix: x.fix + 1 }; localStorage.setItem(K + '-used', JSON.stringify(u)); paper();
+    say(`같은 공고라 횟수는 그대로입니다. 무료 고쳐 뽑기 ${FREE_FIX - x.fix - 1}번 남았습니다.`); return true;
+  }
   if (x.n >= MAX) { S.mode = 'pay'; draw(1); return false; }
-  u[order()] = { n: x.n + 1, last: h }; localStorage.setItem(K + '-used', JSON.stringify(u)); paper(); return true;
+  u[order()] = { n: x.n + 1, last: h, job, fix: 0 }; localStorage.setItem(K + '-used', JSON.stringify(u)); paper(); return true;
 }
 
 const STEPS = ['일할 곳', '내 정보', '학력', '경험', '지원 이유', '이력서'];
@@ -135,7 +140,7 @@ const JOBLIST = () => { const l = Object.keys(JOBS).filter(j => j !== '다른 �
 const HOME = () => `<h1>무엇을 쓸지 몰라도 됩니다</h1><div class="start">
   <button class="main" data-act="mode" data-v="write"><b>처음부터 작성</b><span>질문에 답하면 문장이 나옵니다</span></button>
   <button data-act="mode" data-v="check"><b>이력서 검토</b><span>써 둔 이력서를 지원할 곳에 맞게 고쳐 완성합니다</span></button></div>${JOBLIST()}`;
-const PAY = () => `<h1>${paid ? `${MAX}번을 모두 뽑았습니다` : '결제하고 열쇠를 받아 사용'}</h1>${paid ? '<p>다시 결제하고 새 열쇠를 등록하면 이어서 뽑을 수 있습니다. 작성한 내용은 그대로 있습니다.</p>' : ''}<div class="box"><ul class="give"><li>답을 고르면 지원동기와 자기소개 문장 완성</li><li>업종 ${Object.keys(JOBS).length - 1}가지 예문 (아래 목록)</li><li>채용공고에 맞춘 문장</li><li>써 둔 이력서를 업종에 맞게 고친 완성본</li><li>공고 시간 비교</li><li>이력서 ${MAX}번 뽑기 (인쇄, PDF, 워드)</li></ul>
+const PAY = () => `<h1>${paid ? `${MAX}번을 모두 뽑았습니다` : '결제하고 열쇠를 받아 사용'}</h1>${paid ? '<p>다시 결제하고 새 열쇠를 등록하면 이어서 뽑을 수 있습니다. 작성한 내용은 그대로 있습니다.</p>' : ''}<div class="box"><ul class="give"><li>답을 고르면 지원동기와 자기소개 문장 완성</li><li>업종 ${Object.keys(JOBS).length - 1}가지 예문 (아래 목록)</li><li>채용공고에 맞춘 문장</li><li>써 둔 이력서를 업종에 맞게 고친 완성본</li><li>공고 시간 비교</li><li>이력서 ${MAX}번 뽑기 (인쇄, PDF, 워드), 같은 공고는 고쳐 뽑기 ${FREE_FIX}번까지 무료</li></ul>
   <p><b>3,900원</b></p>
   ${PAY_URL ? `<a class="go" href="${esc(PAY_URL)}" target="_blank" rel="noopener">결제하기</a>` : '<p class="ex">결제 링크 준비 중</p>'}</div>
   ${JOBLIST()}
