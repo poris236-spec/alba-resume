@@ -71,7 +71,7 @@ const VALUES = {
 const PROMISES = {
   '시간 지키기': ['출근 시간을 꼭 지키겠습니다.', '정해진 시간보다 먼저 도착해 준비하겠습니다.'],
   '한 번 더 확인하기': ['맡은 일은 끝낸 뒤 한 번 더 확인하겠습니다.', '실수가 없도록 한 번 더 살피겠습니다.'],
-  '모르면 묻기': ['모르는 일은 짐작하지 않고 바로 묻겠습니다.', '처음 배우는 일은 적어 가며 익히겠습니다.'],
+  '모르면 묻기': ['모르는 일은 짐작하지 않고 바로 묻겠습니다.', '처음 하는 일은 확실히 물어보고 익히겠습니다.'],
   '맡은 일 끝까지 하기': ['맡은 일은 끝까지 책임지겠습니다.', '시작한 일은 중간에 미루지 않겠습니다.'],
   '근무 중 휴대폰 안 보기': ['근무 중에는 휴대폰을 보지 않겠습니다.', '휴대폰은 쉬는 시간에만 확인하겠습니다.'],
   '못 나오면 미리 연락하기': ['부득이하게 못 나오게 되면 미리 연락드리겠습니다.', '늦거나 빠질 일이 생기면 바로 알려 드리겠습니다.'],
@@ -381,7 +381,8 @@ function fromMemo(text) {
 function selfSets(s) {
   const all = makeSentences(s).s, out = [], add = l => { if (l.length && !out.some(x => x.join() === l.join())) out.push(l); };
   add(all.map(x => x.alt[0])); add(all.map(x => x.alt[1] || x.alt[0]));
-  if (all.length > 2) { if (!/^그 경험|도 있|^맡은 일도/.test(all[1].alt[0])) add([...all.slice(1).map((x, i) => x.alt[i % x.alt.length]), all[0].alt[0]]); if (all.length > 3) add(all.slice(0, 3).map(x => x.alt[0])); }
+  // 첫 소개와 맺는 다짐의 자리는 바꾸지 않는다. 짧은 안은 가운데만 덜어낸다
+  if (all.length > 3) add([all[0], all[1], all[all.length - 1]].map(x => x.alt[0]));
   return out;
 }
 if (typeof module !== 'undefined') module.exports = { expSentence, makeSentences, motiveSets, selfSets, fromMemo, timeText, place, batchim, JOBS, KINDS, PLACES, ROLES, REASONS, PROMISES, EXAMPLES, eul, list };
