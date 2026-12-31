@@ -56,6 +56,12 @@ const ICON = {
 };
 const chip = (g, v, on, label = v) => `<button class="chip" data-act="chip" data-g="${g}" data-v="${esc(v)}" aria-pressed="${on}">${label}</button>`;
 const chips = (g, vals, sel) => `<div class="chips">${vals.map(v => chip(g, v, sel.includes(v))).join('')}</div>`;
+// 생년월일: 일할 수 있는 나이(만 15세 이상)의 연도만 고르게 한다
+function birth() {
+  const a = (S.birth || S.bp || '--').split('-'), y = new Date().getFullYear() - 15;
+  const sel = (i, unit, from, n, step) => `<select data-b="${i}" aria-label="태어난 ${unit}" style="flex:1;min-width:0"><option value="">${unit}</option>${Array.from({ length: n }, (_, j) => { const v = String(from + j * step).padStart(2, '0'); return `<option value="${v}"${a[i] === v ? ' selected' : ''}>${+v}${unit}</option>`; }).join('')}</select>`;
+  return `<div>생년월일<span style="display:flex;gap:6px">${sel(0, '년', y, 62, -1)}${sel(1, '월', 1, 12, 1)}${sel(2, '일', 1, 31, 1)}</span></div>`;
+}
 const field = (k, label, o = '') => `<label>${label}<input data-k="${k}" value="${esc(S[k])}" ${o}></label>`;
 const hours = Array.from({ length: 48 }, (_, i) => `${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 const timeSel = (k, label) => `<label>${label}<select data-k="${k}"><option value="">선택</option>${hours.map(h => `<option${S[k] === h ? ' selected' : ''}>${h}</option>`).join('')}</select></label>`;
@@ -89,7 +95,7 @@ const picker = t => `<label>채용공고<textarea data-p="post" placeholder="채
 const PAGE = [
   () => `<h1>어디에 지원합니까?</h1>${picker(S)}`,
   () => `<h1>기본 정보</h1>
-   <div class="two">${field('name', '이름', 'autocomplete="name"')}${field('birth', '생년월일', 'type="date" autocomplete="bday"')}</div>
+   <div class="two">${field('name', '이름', 'autocomplete="name"')}${birth()}</div>
    <div class="two">${field('tel', '연락처', 'type="tel" autocomplete="tel"')}${field('email', '이메일', 'type="email" autocomplete="email"')}</div>
    ${field('addr', '주소', 'autocomplete="street-address"')}
    <p class="pick">${S.photo ? `<img src="${S.photo}" alt="증명사진">` : ''}<label class="file">${S.photo ? '사진 바꾸기' : '사진 추가'}<input type="file" id="photo" data-photo accept="image/*"></label>${S.photo ? '<button class="mini" data-act="nophoto">지우기</button>' : ''}</p>
@@ -311,7 +317,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 document.addEventListener('input', e => {
   const doc = e.target.dataset.doc; // 이력서에서 바로 고친 지원동기·자기소개
   if (doc) { const t = e.target.innerText.trim(); S.out[doc] = t ? [{ t, alt: [t], i: 0 }] : []; save(); return; }
-  const { k, c, t, e: ed, r, p } = e.target.dataset;
+  const { k, c, t, e: ed, r, p, b } = e.target.dataset;
+  if (b) { // 셋을 다 골랐고 실제 있는 날짜일 때만 생년월일로 쓴다
+    const a = (S.birth || S.bp || '--').split('-'); a[b] = e.target.value; S.bp = a.join('-');
+    S.birth = a.every(Boolean) && new Date(a[0], a[1] - 1, a[2]).getDate() === +a[2] ? S.bp : '';
+  } else
   if (p) {
     const to = T(); to[p] = e.target.value;
     if (p === 'post' && takePost(to) || p === 'post' && !to.post.trim()) $('pick').innerHTML = pick(to);
