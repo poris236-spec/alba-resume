@@ -129,12 +129,16 @@ function timeTable(t) {
   return `<h2>공고 시간 비교</h2>` + (t.rows.length ? `<table class="res">${t.rows.map(r => `<tr><td>${r.d}</td><td>${r.need}</td><td>${tag(r.state)} ${esc(r.note)}</td></tr>`).join('')}</table>${lack ? `<p>${open ? '확인된 것만 ' : '합계 '}${hourText(lack)} 부족</p>` : ''}` : '')
     + (t.unsure.length ? `<div class="todo">공고의 '${esc(t.unsure.join(', '))}'은 오전·오후를 알 수 없습니다. 공고 칸에 오전이나 오후를 적으십시오.</div>` : '') + (t.none ? '<p class="ex">공고에서 요일과 시간을 찾지 못했습니다.</p>' : '');
 }
+// 사기 전에 자기 업종이 있는지 볼 수 있게 목록을 먼저 보여 준다
+const JOBLIST = () => { const l = Object.keys(JOBS).filter(j => j !== '다른 일');
+  return `<div class="box"><p><b>업종 ${l.length}가지</b> · 여기 없으면 일하는 곳을 직접 적습니다</p><p>${l.map(j => KINDS[j] ? `${j}(${Object.keys(KINDS[j]).join(', ')})` : j).join(' · ')}</p></div>`; };
 const HOME = () => `<h1>무엇을 쓸지 몰라도 됩니다</h1><div class="start">
   <button class="main" data-act="mode" data-v="write"><b>처음부터 작성</b><span>질문에 답하면 문장이 나옵니다</span></button>
-  <button data-act="mode" data-v="check"><b>이력서 검토</b><span>써 둔 이력서를 지원할 곳에 맞게 고쳐 완성합니다</span></button></div>`;
-const PAY = () => `<h1>${paid ? `${MAX}번을 모두 뽑았습니다` : '결제 후 바로 사용'}</h1>${paid ? '<p>다시 결제하고 새 열쇠를 등록하면 이어서 뽑을 수 있습니다. 작성한 내용은 그대로 있습니다.</p>' : ''}<div class="box"><ul class="give"><li>답을 고르면 지원동기와 자기소개 문장 완성</li><li>업종 ${Object.keys(JOBS).length}가지 예문</li><li>채용공고에 맞춘 문장</li><li>써 둔 이력서를 업종에 맞게 고친 완성본</li><li>공고 시간 비교</li><li>이력서 ${MAX}번 뽑기 (인쇄, PDF, 워드)</li></ul>
+  <button data-act="mode" data-v="check"><b>이력서 검토</b><span>써 둔 이력서를 지원할 곳에 맞게 고쳐 완성합니다</span></button></div>${JOBLIST()}`;
+const PAY = () => `<h1>${paid ? `${MAX}번을 모두 뽑았습니다` : '결제 후 바로 사용'}</h1>${paid ? '<p>다시 결제하고 새 열쇠를 등록하면 이어서 뽑을 수 있습니다. 작성한 내용은 그대로 있습니다.</p>' : ''}<div class="box"><ul class="give"><li>답을 고르면 지원동기와 자기소개 문장 완성</li><li>업종 ${Object.keys(JOBS).length - 1}가지 예문 (아래 목록)</li><li>채용공고에 맞춘 문장</li><li>써 둔 이력서를 업종에 맞게 고친 완성본</li><li>공고 시간 비교</li><li>이력서 ${MAX}번 뽑기 (인쇄, PDF, 워드)</li></ul>
   <p><b>3,900원</b></p>
   ${PAY_URL ? `<a class="go" href="${esc(PAY_URL)}" target="_blank" rel="noopener">결제하기</a>` : '<p class="ex">결제 링크 준비 중</p>'}</div>
+  ${JOBLIST()}
   <label>열쇠<textarea id="key" placeholder="결제 후 받은 열쇠 붙여넣기" autocomplete="off" spellcheck="false"></textarea></label>
   <div class="foot"><button class="back" data-act="home">이전</button><button class="go push" data-act="key">열쇠 등록</button></div>`;
 const CHECK = () => `<h1>써 둔 이력서를 고칩니다</h1>
