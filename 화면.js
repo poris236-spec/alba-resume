@@ -108,7 +108,7 @@ const PAGE = [
    ${S.had === true ? S.career.map((c, i) => `<div class="box"><h3>일한 곳 ${i + 1}</h3>
      <input data-c="${i}.place" value="${esc(c.place)}" placeholder="업체명" aria-label="업체명">
      <div class="two"><label>시작<input type="month" data-c="${i}.from" value="${esc(c.from)}"></label><label>끝<input type="month" data-c="${i}.to" value="${esc(c.to)}"></label></div>
-     <h2>한 일</h2>${chips('work.' + i, [...new Set([...duties(S), '계산', '홀 서빙', '손님 응대', '매장 청소', '포장', '배달', ...c.work])], c.work)}
+     <h2>한 일</h2>${chips('work.' + i, [...new Set([...duties(S), '계산', '홀 서빙', '손님 응대', '매장 청소', '포장', '배달', ...c.work])], c.work)}<label>기타 (직접 적기)<input data-c="${i}.etc" value="${esc(c.etc || '')}" placeholder="예: 재고 확인, 발주"></label>
      ${S.career.length > 1 ? `<p><button class="mini" data-act="cdel" data-i="${i}">지우기</button></p>` : ''}</div>`).join('') + '<p><button class="mini" data-act="cadd">일한 곳 추가</button></p>' : ''}
    ${S.had !== null ? `<h2>이런 일을 해 봤습니까? <small>없으면 넘어가기</small></h2>${chips('acts', Object.keys(PLACES), Object.keys(S.acts))}
      ${Object.keys(S.acts).map(p => `<div class="box"><h3>${p}에서 맡은 일</h3>${chips('role.' + p, Object.keys(ROLES), S.acts[p])}</div>`).join('')}
@@ -171,7 +171,7 @@ function todo() {
   if (!S.days.length && !S.timeNote.trim()) t.push('일할 수 있는 요일이 비어 있습니다.');
   if (!!S.from !== !!S.to || S.from && S.from === S.to) t.push('시작 시간과 끝 시간을 확인하십시오.');
   if (!S.start) t.push('시작 가능일이 비어 있습니다.');
-  if (S.had && S.career.some(c => !c.place.trim() || !c.from || !c.work.length)) t.push('일한 곳의 이름, 기간, 한 일을 확인하십시오.');
+  if (S.had && S.career.some(c => !c.place.trim() || !c.from || !does(c).length)) t.push('일한 곳의 이름, 기간, 한 일을 확인하십시오.');
   if (S.had && S.career.some(c => c.from && c.to && c.to < c.from)) t.push('일한 기간의 순서가 맞지 않습니다.');
   S.left.forEach(x => t.push(`옮기지 못한 글: ${x}`));
   { const r = readOf(S); if (r.bring.length) t.push(`공고에서 준비하라고 한 것: ${r.bring.join(', ')}`); if (r.want.includes('오래 일하기') && S.out && ![...S.out.m, ...S.out.s].some(x => /오래|꾸준히/.test(x.t))) t.push('공고에서 오래 일할 사람을 찾습니다. 가능하면 일할 기간을 적으십시오.'); }
@@ -191,7 +191,7 @@ function resume(S) {
   const info = [['성명', S.name.trim()], ['생년월일', S.birth && `${ym(S.birth)} (만 ${age(S.birth)}세)`], ['연락처', S.tel.trim()], ['이메일', S.email.trim()], ['주소', S.addr.trim()]].map(([a, b]) => [h(a), v(b, { cs: 3 })]);
   info[0].push({ t: '사진', photo: 1, rs: 5 });
   const edu = S.edu.filter(e => e.school.trim()).map(e => [e.school.trim(), span(e), [e.major.trim(), e.state].filter(Boolean).join(' / ')]);
-  const car = S.had ? S.career.filter(c => c.place.trim()).map(c => [c.place.trim(), span(c), c.work.join(', ')]) : S.had === false ? [['경력 없음', '', '']] : [];
+  const car = S.had ? S.career.filter(c => c.place.trim()).map(c => [c.place.trim(), span(c), does(c).join(', ')]) : S.had === false ? [['경력 없음', '', '']] : [];
   const cert = S.cert.filter(c => c.name.trim()).map(c => [c.name.trim(), c.org.trim()]);
   const say = k => S.out ? S.out[k].map(x => x.t).join(' ') : '';
   const long = (name, k, height) => Object.assign([h(name), v(say(k), { cs: 4, long: 1, key: k })], { h: height });

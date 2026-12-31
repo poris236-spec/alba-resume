@@ -46,6 +46,8 @@ const KINDS = {
   },
 };
 const place = s => (s.shop || '').trim() || s.kind || JOBS[s.job].at;
+// 고른 '한 일'에 기타 칸에 적은 것을 더한다
+const does = c => [...c.work, ...(c.etc || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean)];
 const PLACES = { '학교 행사': '학교 행사에서', '동아리': '동아리에서', '학급 역할': '학급에서', '봉사활동': '봉사활동에서' };
 const ROLES = {
   '물건 정리': ['물건을 제자리에 두는 일부터 꼼꼼히 하겠습니다.', '빈자리와 흐트러진 물건을 먼저 살피겠습니다.'],
@@ -168,12 +170,12 @@ function makeSentences(s) {
   if (s.reasonFree.trim()) put(motive, [endDot(s.reasonFree.trim())]);
 
   if (s.had === true) {
-    s.career.filter(c => c.place.trim() && c.work.length).forEach(c => {
-      const w = list(c.work), k = v => `${+v.slice(0, 4)}년 ${+v.slice(5)}월`;
+    s.career.filter(c => c.place.trim() && does(c).length).forEach(c => {
+      const w = list(does(c)), k = v => `${+v.slice(0, 4)}년 ${+v.slice(5)}월`;
       const span = c.from && c.to && c.from < c.to ? `${k(c.from)}부터 ${c.to.slice(0, 4) === c.from.slice(0, 4) ? +c.to.slice(5) + '월' : k(c.to)}까지 ` : '';
       put(self, [`${c.place.trim()}에서 ${span}${eul(w)} 맡았습니다.`, `${c.place.trim()}에서 일하며 ${eul(w)} 했습니다.`]);
     });
-    const same = s.duty.filter(d => s.career.some(c => c.place.trim() && c.work.includes(d)));
+    const same = s.duty.filter(d => s.career.some(c => c.place.trim() && does(c).includes(d)));
     if (same.length) put(self, [`지원하는 일 중 ${same.join(', ')}은(는) 해 본 적이 있습니다.`.replace(/(.)은\(는\)/, (m, ch) => ch + (batchim(ch) ? '은' : '는')), '해 본 일을 살려 빨리 적응하겠습니다.']);
   } else if (s.had === false) {
     const learn = duty ? `${duty} 일부터` : '맡은 일부터';
@@ -201,7 +203,7 @@ function motiveSets(s) {
   const lead = makeSentences({ ...s, reasons: [], reasonFree: '' }).m.map(x => x.t).slice(0, 1), work = todo ? `${todo} 일` : '맡은 일';
   const add = (...a) => { const l = a.filter(Boolean); if (l.length && !out.some(x => x.join() === l.join())) out.push(l); };
   if (s.reasons.length || s.reasonFree.trim()) add(...makeSentences(s).m.map(x => x.t));
-  if (s.had) s.career.filter(c => c.place.trim() && c.work.length).slice(0, 2).forEach(c => add(`${c.place.trim()}에서 ${eul(list(c.work.slice(0, 2)))} 해 본 경험을 살려 ${at}에서 일하고 싶어 지원했습니다.`, '해 본 일은 바로 돕고, 다른 부분은 빨리 배우겠습니다.'));
+  if (s.had) s.career.filter(c => c.place.trim() && does(c).length).slice(0, 2).forEach(c => add(`${c.place.trim()}에서 ${eul(list(does(c).slice(0, 2)))} 해 본 경험을 살려 ${at}에서 일하고 싶어 지원했습니다.`, '해 본 일은 바로 돕고, 다른 부분은 빨리 배우겠습니다.'));
   Object.entries(s.acts).filter(([, r]) => r.length).slice(0, 2).forEach(([p, r]) => add(`${PLACES[p]} ${eul(list(r.slice(0, 2)))} 맡았던 경험을 ${at}에서도 살리고 싶어 지원했습니다.`, '작은 일도 끝까지 하겠습니다.'));
   add(...lead, `${work}부터 정확히 익혀 도움이 되겠습니다.`);
   add(`${at}에서 ${todo ? todo + ' 일을' : '하는 일을'} 처음부터 제대로 배우고 싶어 지원했습니다.`, '알려 주신 내용은 적어 가며 익히겠습니다.');
