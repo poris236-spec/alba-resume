@@ -211,7 +211,7 @@ function paper() {
   if (S.mode === 'check') el.innerHTML = `<p class="ghost">완성본이 여기에 나옵니다.</p>`;
   else {
     const d = resume(sample ? SAMPLE : S), cols = GRID.map(w => `<col style="width:${w / 98.6}%">`).join('');
-    const td = c => `<t${c.head ? 'h' : 'd'} colspan="${c.cs || 1}" rowspan="${c.rs || 1}" class="${c.long ? 'long' : c.mid ? 'mid' : ''}${c.photo ? 'photo' : ''}">${c.photo && !sample ? `<label class="put">${d.photo ? `<img src="${d.photo}" alt="증명사진">` : '사진<span class="noprint">눌러서 넣기</span>'}<input type="file" data-photo accept="image/*" aria-label="사진 넣기"></label>` : esc(c.t)}${sample && c.long ? HIDDEN : ''}</t${c.head ? 'h' : 'd'}>`;
+    const td = c => `<t${c.head ? 'h' : 'd'} colspan="${c.cs || 1}" rowspan="${c.rs || 1}" class="${c.long ? 'long' : c.mid ? 'mid' : ''}${c.photo ? 'photo' : ''}"${c.key && !sample && S.out ? ` contenteditable="plaintext-only" data-doc="${c.key}" title="눌러서 바로 고칠 수 있습니다"` : ''}>${c.photo && !sample ? `<label class="put">${d.photo ? `<img src="${d.photo}" alt="증명사진">` : '사진<span class="noprint">눌러서 넣기</span>'}<input type="file" data-photo accept="image/*" aria-label="사진 넣기"></label>` : esc(c.t)}${sample && c.long ? HIDDEN : ''}</t${c.head ? 'h' : 'd'}>`;
     el.innerHTML = `${sample ? '<p class="ex">가상 예시</p>' : ''}<h1>이력서</h1>${d.tables.map(r => `<table><colgroup>${cols}</colgroup>${r.map(x => `<tr style="height:${(x.h || 420) / 15}px">${x.map(td).join('')}</tr>`).join('')}</table>`).join('')}
       ${sample ? '<p class="lock">나머지 문장은 결제 후 내 답에 맞춰 나옵니다</p>' : `<div class="sign">${d.foot.map(f => `<p>${esc(f)}</p>`).join('')}</div>`}`;
   }
@@ -309,6 +309,8 @@ const ACT = {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const open = [...document.querySelectorAll('details')].map(d => d.open); ACT[b.dataset.act](b.dataset); if (open.length) document.querySelectorAll('details').forEach((d, i) => d.open = !!open[i]); });
 document.addEventListener('input', e => {
+  const doc = e.target.dataset.doc; // 이력서에서 바로 고친 지원동기·자기소개
+  if (doc) { const t = e.target.innerText.trim(); S.out[doc] = t ? [{ t, alt: [t], i: 0 }] : []; save(); return; }
   const { k, c, t, e: ed, r, p } = e.target.dataset;
   if (p) {
     const to = T(); to[p] = e.target.value;
@@ -318,6 +320,8 @@ document.addEventListener('input', e => {
   if (t) S.chk[t] = e.target.value; else if (ed || r) { const [i, f] = (ed || r).split('.'); S[ed ? 'edu' : 'cert'][i][f] = e.target.value; } else if (k) S[k] = e.target.value; else if (c) { const [i, f] = c.split('.'); S.career[i][f] = e.target.value; } else return;
   paper(); save();
 });
+// 이력서를 고치기 시작할 때 되돌리기 자리를 남긴다
+document.addEventListener('focusin', e => { if (e.target.dataset.doc) keep(); });
 document.addEventListener('change', async e => {
   const pf = 'photo' in e.target.dataset && e.target.files[0];
   if (pf) {
