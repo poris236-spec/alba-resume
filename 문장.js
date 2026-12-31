@@ -60,6 +60,14 @@ const ROLES = {
 // 활동에서 맡은 일이 지원하는 일과 이어질 때만 약속 문장을 붙인다
 const ROLE_FIT = { '물건 정리': /진열|재고|(?<!문서 |우편 )정리|분류|포장|조립/, '사람 안내': /안내|응대|서빙|주문|상담|전화/, '돈 계산': /계산|판매|주문/, '청소와 뒷정리': /청소|정리|설거지/, '음식 준비': /조리|음료|음식|주방/, '연락과 일정 챙기기': /전화|출결|입력|문서|상담|행사 준비/ };
 const REASONS = ['집이 가까움', '시간이 맞음', '자주 가는 곳', '일을 배우고 싶음', '사람 대하는 일이 좋음', '생활비를 벌고 싶음'];
+const VALUES = {
+  '시간 지키기': '저는 약속한 시간을 지키는 것을 가장 중요하게 생각합니다.',
+  '한 번 더 확인하기': '저는 일을 끝낸 뒤 한 번 더 확인하는 것이 중요하다고 생각합니다.',
+  '모르면 묻기': '저는 모르는 것은 바로 묻고 배워야 한다고 생각합니다.',
+  '맡은 일 끝까지 하기': '저는 맡은 일은 끝까지 책임져야 한다고 생각합니다.',
+  '근무 중 휴대폰 안 보기': '저는 일할 때는 일에 집중해야 한다고 생각합니다.',
+  '못 나오면 미리 연락하기': '저는 사정이 생기면 미리 알리는 것이 기본이라고 생각합니다.',
+};
 const PROMISES = {
   '시간 지키기': ['출근 시간을 꼭 지키겠습니다.', '정해진 시간보다 먼저 도착해 준비하겠습니다.'],
   '한 번 더 확인하기': ['맡은 일은 끝낸 뒤 한 번 더 확인하겠습니다.', '실수가 없도록 한 번 더 살피겠습니다.'],
@@ -230,10 +238,11 @@ function makeSentences(s) {
   self.push(...memo.filter(x => x.ex));
   // 적은 경험 바로 뒤에 다짐이 붙지 않게 종류별 약속은 경험 앞에 둔다
   if (kind && self.length) { const say = kind.say.map(x => x.includes('때') ? x : '일할 때는 ' + x); self.splice(at0, 0, { t: say[0], alt: say, i: 0 }); }
-  // 지킬 것은 두 개씩 한 문장으로 묶는다
-  const vow = p => PROMISES[p];
-  const vows = s.promises.filter(p => PROMISES[p]).map(vow);
-  for (let i = 0; i < vows.length; i += 2) put(self, vows[i].map((x, j) => (i ? '또 ' : self.length ? '무엇보다 ' : '') + (vows[i + 1] ? `${x.replace('겠습니다.', '고,')} ${vows[i + 1][j]}` : x)));
+  // 자기소개는 '저는 ~ 생각합니다'로 열고, 경험 뒤에 '일하게 되면 ~하겠습니다'로 맺는다
+  const picked = s.promises.filter(p => PROMISES[p]), head = memo.some(x => !x.ex) ? '' : picked[0];
+  if (head) self.unshift({ t: VALUES[head], alt: [VALUES[head]], i: 0 });
+  const vows = (head && picked.length > 1 ? picked.slice(1) : picked).map(p => PROMISES[p]);
+  for (let i = 0; i < vows.length; i += 2) put(self, vows[i].map((x, j) => (i ? '또 ' : '일하게 되면 ') + (vows[i + 1] ? `${x.replace('겠습니다.', '고,')} ${vows[i + 1][j]}` : x)));
   // 고객센터에서는 손님 대신 고객이라 쓴다. 직접 적은 말(경력, 경험, 메모, 지원 이유)은 그대로 둔다
   if (s.job === '고객센터') [...motive, ...self].filter(x => x.alt.length > 1 && !/(?:맡았|담당했)습니다/.test(x.t)).forEach(x => { x.t = x.t.replace(/손님/g, '고객'); x.alt = x.alt.map(a => a.replace(/손님/g, '고객')); });
   return { m: motive, s: self };
