@@ -126,7 +126,7 @@ const PAGE = [
   () => {
     if (!S.out) return '<h1>이력서</h1><p>지원 이유에서 이력서 만들기를 누르면 나옵니다.</p>';
     const who = S.exWho || (S.had ? '경력' : '첫');
-    const sec = (k, title) => `<h2>${title}</h2>${S.out[k].map((x, i) => edit === k + i
+    const sec = (k, title) => `<h2>${title}${k === 's' ? ' <small>오른쪽 이력서에서 바로 수정 가능</small>' : ''}</h2>${S.out[k].map((x, i) => edit === k + i
       ? `<div class="line"><textarea id="ed" aria-label="문장">${esc(x.t)}</textarea><p style="margin:8px 0 0"><button class="mini" data-act="esave" data-w="${k}.${i}">저장</button><button class="mini" data-act="ecancel">취소</button></p></div>`
       : `<div class="line">${x.from && x.from !== x.t ? `<p class="old">${esc(x.from)}</p>` : ''}<p>${esc(x.t)}</p>${x.why && x.t !== x.from ? `<p class="ex">${esc(x.why)}</p>` : ''}<button class="mini" data-act="edit" data-w="${k}.${i}">고치기</button>${x.alt.length > 1 ? `<button class="mini" data-act="alt" data-w="${k}.${i}">${!x.from ? '다른 문장' : x.t === x.from ? '고친 문장' : '원래대로'}</button>` : ''}<button class="mini" data-act="del" data-w="${k}.${i}">지우기</button></div>`).join('') || '<p class="ex">문장 없음</p>'}
       ${k === 's' ? `<div class="line"><b>몇 마디 적어 문장 만들기</b><textarea id="memo" aria-label="몇 마디 적기" placeholder="예: 체력 좋음, 카페에서 봉사한 경험"></textarea><p style="margin:8px 0 0"><button class="mini" data-act="memo">문장 만들기</button></p></div>` : ''}
