@@ -67,7 +67,6 @@ const PROMISES = {
   '맡은 일 끝까지 하기': ['맡은 일은 끝까지 책임지고 마치겠습니다.', '시작한 일은 중간에 미루지 않고 끝내겠습니다.'],
   '근무 중 휴대폰 안 보기': ['근무 중에는 휴대폰을 보지 않고 일에 집중하겠습니다.', '휴대폰은 쉬는 시간에만 확인하겠습니다.'],
   '못 나오면 미리 연락하기': ['부득이하게 못 나오게 되면 미리 연락드리겠습니다.', '늦거나 빠질 일이 생기면 바로 알려 드리겠습니다.'],
-  '오래 일하기': ['오래 일할 생각으로 지원했습니다.', '한곳에서 꾸준히 일하고 싶습니다.'],
 };
 const EXAMPLES = {
   편의점: {
@@ -216,11 +215,10 @@ function makeSentences(s) {
   self.push(...memo.filter(x => x.ex));
   // 적은 경험 바로 뒤에 다짐이 붙지 않게 종류별 약속은 경험 앞에 둔다
   if (kind && self.length) self.splice(at0, 0, { t: kind.say[0], alt: kind.say, i: 0 });
-  // 지킬 것은 두 개씩 한 문장으로 묶는다. '오래 일하기'는 맨 뒤에 둔다
+  // 지킬 것은 두 개씩 한 문장으로 묶는다
   const vow = p => PROMISES[p];
-  const vows = s.promises.filter(p => PROMISES[p] && p !== '오래 일하기').map(vow);
+  const vows = s.promises.filter(p => PROMISES[p]).map(vow);
   for (let i = 0; i < vows.length; i += 2) put(self, vows[i].map((x, j) => vows[i + 1] ? `${x.replace('겠습니다.', '고,')} ${vows[i + 1][j]}` : x));
-  if (s.promises.includes('오래 일하기')) put(self, vow('오래 일하기'));
   // 고객센터에서는 손님 대신 고객이라 쓴다. 직접 적은 말(경력, 경험, 메모, 지원 이유)은 그대로 둔다
   if (s.job === '고객센터') [...motive, ...self].filter(x => x.alt.length > 1 && !/(?:맡았|담당했)습니다/.test(x.t)).forEach(x => { x.t = x.t.replace(/손님/g, '고객'); x.alt = x.alt.map(a => a.replace(/손님/g, '고객')); });
   return { m: motive, s: self };
