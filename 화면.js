@@ -122,7 +122,7 @@ const PAGE = [
   () => `<h1>왜 지원합니까?</h1>${chips('reasons', REASONS.filter(r => JOBS[S.job].guest || !/자주|사람/.test(r)), S.reasons)}
    <label>다른 이유<input data-k="reasonFree" value="${esc(S.reasonFree)}"></label>
    <h2>일할 때 지킬 것 <small>2개 정도</small></h2>${readOf(S).want.length ? `<p class="ex">공고에서 원하는 사람: ${readOf(S).want.join(', ')}</p>` : ''}${chips('promises', Object.keys(PROMISES), S.promises)}
-   <h2>나를 몇 마디로 적기 <small>적은 말이 자기소개 문장이 됩니다</small></h2><textarea data-k="memo" maxlength="60" aria-label="나를 몇 마디로 적기" placeholder="예: 꼼꼼함, 아침에 일찍 일어남, 축구부">${esc(S.memo)}</textarea>`,
+   <h2>나를 몇 마디로 적기 <small>쉼표로 나눠 세 가지까지 짧게 적으면 자기소개 문장이 됩니다</small></h2><textarea data-k="memo" maxlength="60" aria-label="나를 몇 마디로 적기" placeholder="예: 차분함, 아침에 일찍 일어남, 사람들과 잘 어울림">${esc(S.memo)}</textarea>`,
   () => {
     if (!S.out) return '<h1>이력서</h1><p>지원 이유에서 이력서 만들기를 누르면 나옵니다.</p>';
     const who = S.exWho || (S.had ? '경력' : '첫');
