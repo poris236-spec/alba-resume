@@ -6,22 +6,32 @@ let S = blank(), edit = null;
 try { S = { ...S, ...JSON.parse(sessionStorage.getItem(K + '3') || '{}') }; } catch { }
 const save = () => { try { sessionStorage.setItem(K + '3', JSON.stringify(S)); } catch { } };
 let paid = false;
-// 열쇠 하나로 10번 뽑는다. 똑같은 내용은 다시 뽑아도 세지 않고, 같은 공고 안에서 고쳐 뽑는 것은 3번까지 세지 않는다.
-// shortcut: 횟수를 이 브라우저에만 적어 다른 기기에서는 다시 10번이 됨. 나눠 쓰는 일이 보이면 서버 확인으로 바꾼다.
-const MAX = 10, FREE_FIX = 3, order = () => (localStorage.getItem(K + '-key') || '').trim().split('.')[0];
+// 열쇠 하나로 20번 뽑는다. 워드 저장이나 PDF·인쇄를 누를 때마다 1번이 든다.
+const MAX = 20, order = () => (localStorage.getItem(K + '-key') || '').trim().split('.')[0];
 const used = () => { try { return JSON.parse(localStorage.getItem(K + '-used') || '{}'); } catch { return {}; } };
 const count = () => (used()[order()] || { n: 0 }).n;
-const hash = v => { let h = 0; for (const c of v) h = h * 31 + c.charCodeAt(0) | 0; return h; };
-function spend() {
-  const { photo, tables } = resume(S), u = used(), x = u[order()] || { n: 0, last: 0 };
-  const h = hash(JSON.stringify([photo, tables])), job = hash(S.post.trim() || [S.job, S.kind, S.shop].join('|'));
-  if (x.n && x.last === h) return true;
-  if (x.n && x.job === job && x.fix < FREE_FIX) {
-    u[order()] = { ...x, last: h, fix: x.fix + 1 }; localStorage.setItem(K + '-used', JSON.stringify(u)); paper();
-    say(`같은 공고라 횟수는 그대로입니다. 무료 고쳐 뽑기 ${FREE_FIX - x.fix - 1}번 남았습니다.`); return true;
+const note = n => { const u = used(); u[order()] = { n }; localStorage.setItem(K + '-used', JSON.stringify(u)); paper(); };
+// 서버 주소가 있으면 횟수를 서버에서 세고, 브라우저에는 화면에 보일 숫자만 적어 둔다
+const SERVER = typeof SERVER_URL === 'string' ? SERVER_URL : '';
+async function ask(q = '') {
+  try {
+    const r = await (await fetch(`${SERVER}?o=${await keyId(localStorage.getItem(K + '-key') || '')}${q}`, { signal: AbortSignal.timeout(15000) })).json();
+    if (r.n != null) note(r.n);
+    return r;
+  } catch { return null; }
+}
+let busy = false;
+async function spend() {
+  if (SERVER) {
+    if (busy) return false;
+    busy = true; say('횟수를 확인하고 있습니다.');
+    const r = await ask('&s=1'); busy = false;
+    if (!r || r.n == null) { say('횟수 서버에 연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주십시오.'); return false; }
+    if (!r.ok) { S.mode = 'pay'; draw(1); return false; }
+    return true;
   }
-  if (x.n >= MAX) { S.mode = 'pay'; draw(1); return false; }
-  u[order()] = { n: x.n + 1, last: h, job, fix: 0 }; localStorage.setItem(K + '-used', JSON.stringify(u)); paper(); return true;
+  if (count() >= MAX) { S.mode = 'pay'; draw(1); return false; }
+  note(count() + 1); return true;
 }
 
 const STEPS = ['일할 곳', '내 정보', '학력', '경험', '지원 이유', '이력서'];
@@ -140,7 +150,7 @@ const JOBLIST = () => { const l = Object.keys(JOBS).filter(j => j !== '다른 �
 const HOME = () => `<h1>무엇을 쓸지 몰라도 됩니다</h1><div class="start">
   <button class="main" data-act="mode" data-v="write"><b>처음부터 작성</b><span>질문에 답하면 문장이 나옵니다</span></button>
   <button data-act="mode" data-v="check"><b>이력서 검토</b><span>써 둔 이력서를 지원할 곳에 맞게 고쳐 완성합니다</span></button></div>${JOBLIST()}`;
-const PAY = () => `<h1>${paid ? `${MAX}번을 모두 뽑았습니다` : '결제하고 열쇠를 받아 사용'}</h1>${paid ? '<p>다시 결제하고 새 열쇠를 등록하면 이어서 뽑을 수 있습니다. 작성한 내용은 그대로 있습니다.</p>' : ''}<div class="box"><ul class="give"><li>답을 고르면 지원동기와 자기소개 문장 완성</li><li>업종 ${Object.keys(JOBS).length - 1}가지 예문 (아래 목록)</li><li>채용공고에 맞춘 문장</li><li>써 둔 이력서를 업종에 맞게 고친 완성본</li><li>공고 시간 비교</li><li>이력서 ${MAX}번 뽑기 (인쇄, PDF, 워드), 같은 공고는 고쳐 뽑기 ${FREE_FIX}번까지 무료</li></ul>
+const PAY = () => `<h1>${paid ? `${MAX}번을 모두 뽑았습니다` : '결제하고 열쇠를 받아 사용'}</h1>${paid ? '<p>다시 결제하고 새 열쇠를 등록하면 이어서 뽑을 수 있습니다. 작성한 내용은 그대로 있습니다.</p>' : ''}<div class="box"><ul class="give"><li>답을 고르면 지원동기와 자기소개 문장 완성</li><li>업종 ${Object.keys(JOBS).length - 1}가지 예문 (아래 목록)</li><li>채용공고에 맞춘 문장</li><li>써 둔 이력서를 업종에 맞게 고친 완성본</li><li>공고 시간 비교</li><li>이력서 ${MAX}번 뽑기 (인쇄, PDF, 워드)</li></ul>
   <p><b>3,900원</b></p>
   ${PAY_URL ? `<a class="go" href="${esc(PAY_URL)}" target="_blank" rel="noopener">결제하기</a>` : '<p class="ex">결제 링크 준비 중</p>'}</div>
   ${JOBLIST()}
@@ -236,7 +246,7 @@ const ACT = {
     const v = $('key').value.trim(); let ok = false;
     try { ok = await keyOk(v); } catch { return say('이 브라우저에서는 열쇠를 확인할 수 없습니다. 크롬으로 여십시오.'); }
     if (!ok) return say('열쇠가 맞지 않습니다. 받은 글자를 모두 붙여넣으십시오.');
-    localStorage.setItem(K + '-key', v); paid = true; S.mode = ''; draw(1); say('열쇠를 등록했습니다.');
+    localStorage.setItem(K + '-key', v); paid = true; if (SERVER) ask(); S.mode = ''; draw(1); say('열쇠를 등록했습니다.');
   },
   check() {
     const c = S.chk;
@@ -286,15 +296,15 @@ const ACT = {
   opt({ g, i }) { const l = opts(g)[i]; keep(); S.out[g] = l.map(v => ({ t: v, alt: [v], i: 0 })); edit = null; draw(); say(`${+i + 1}번으로 바꿨습니다.`); },
   memo() { const l = fromMemo($('memo').value); if (!l.length) return say('나를 나타내는 말을 적으십시오.'); keep(); S.out.s.push(...l.filter(x => !S.out.s.some(y => y.t === x.t))); draw(); say('자기소개에 넣었습니다.'); },
   undo() { S.out = JSON.parse(S.hist.pop()); edit = null; draw(); },
-  word() {
-    if (!spend()) return;
+  async word() {
+    if (!await spend()) return;
     const doc = resume(S), name = S.name.trim();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(makeDocx(doc), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
     a.download = `이력서_${name.replace(/[\\/:*?"<>|]/g, '') || '이름없음'}.docx`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000); say('워드 파일을 저장했습니다.');
   },
-  pdf() { if (!spend()) return; document.body.classList.add('out'); const t = document.title; document.title = `이력서_${S.name.trim() || '이름없음'}`; print(); document.title = t; },
+  async pdf() { if (!await spend()) return; document.body.classList.add('out'); const t = document.title; document.title = `이력서_${S.name.trim() || '이름없음'}`; print(); document.title = t; },
   wipe() { if (!confirm('입력한 내용을 모두 지웁니까? 등록한 열쇠는 그대로입니다.')) return; S = blank(); edit = null; sessionStorage.removeItem(K + '3'); document.body.classList.remove('paperview'); draw(1); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const open = [...document.querySelectorAll('details')].map(d => d.open); ACT[b.dataset.act](b.dataset); if (open.length) document.querySelectorAll('details').forEach((d, i) => d.open = !!open[i]); });
@@ -330,6 +340,6 @@ document.addEventListener('change', async e => {
 });
 (async () => {
   try { paid = await keyOk(localStorage.getItem(K + '-key') || ''); } catch { }
-  if (!paid) S.mode = '';
+  if (!paid) S.mode = ''; else if (SERVER) ask();
   draw();
 })();
