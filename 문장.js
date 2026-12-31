@@ -253,7 +253,7 @@ function makeSentences(s) {
   if (head) self.unshift({ t: VALUES[head], alt: [VALUES[head]], i: 0 });
   const only = head && picked.length === 1, duty2 = picked.includes('한 번 더 확인하기') || self.some(x => /책임/.test(x.t));
   const vows = (head && !only ? picked.slice(1) : picked).map(p => only || (p === '맡은 일 끝까지 하기' && duty2) ? [PROMISES[p][1], PROMISES[p][0]] : PROMISES[p]);
-  for (let i = 0; i < vows.length; i += 2) put(self, vows[i].map((x, j) => (i ? '또 ' : '일하게 되면 ') + (vows[i + 1] ? `${x.replace('겠습니다.', '고,')} ${vows[i + 1][j]}` : x)));
+  for (let i = 0; i < vows.length; i += 2) put(self, vows[i].map((x, j) => ['일하게 되면 ', '또 ', ''][i / 2] + (vows[i + 1] ? `${x.replace('겠습니다.', '고,')} ${vows[i + 1][j]}` : x)));
   // 고객센터에서는 손님 대신 고객이라 쓴다. 직접 적은 말(경력, 경험, 메모, 지원 이유)은 그대로 둔다
   if (s.job === '고객센터') [...motive, ...self].filter(x => x.alt.length > 1 && !/(?:맡았|담당했)습니다/.test(x.t)).forEach(x => { x.t = x.t.replace(/손님/g, '고객'); x.alt = x.alt.map(a => a.replace(/손님/g, '고객')); });
   return { m: motive, s: self };
