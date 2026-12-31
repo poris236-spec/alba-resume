@@ -83,7 +83,7 @@ const pick = t => {
   const rows = [['하는 일', r.duty.join(', ')], ['시간', days], ['원하는 사람', r.want.join(', ')], ['준비할 것', r.bring.join(', ')]].filter(x => x[1]);
   return (t.post.trim() ? `<div class="box"><h3>공고에서 찾은 것</h3>${rows.length ? `<table class="res">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('')}</table>` : '<p class="ex">찾은 것이 없습니다. 아래에서 고르십시오.</p>'}</div>` : '')
     + `<h2>일할 곳</h2>${jobChips(t.job)}${t.job ? `${KINDS[t.job] ? `<h2>어떤 ${JOBS[t.job].at}입니까? <small>고르면 문장이 그에 맞게 나옵니다</small></h2>${chips('kind', Object.keys(KINDS[t.job]), [t.kind])}` : t.job === '다른 일' ? `<label>어떤 곳입니까?<input data-p="kind" value="${esc(t.kind)}" placeholder="예: 세차장, 꽃집, 도서관"></label>` : ''}
-    <label>가게 이름<input data-p="shop" value="${esc(t.shop)}"></label><h2>지원하는 일 <small>여러 개 선택</small></h2>${chips('duty', duties(t), t.duty)}` : ''}`;
+    <label>업체명<input data-p="shop" value="${esc(t.shop)}"></label><h2>지원하는 일 <small>여러 개 선택</small></h2>${chips('duty', duties(t), t.duty)}` : ''}`;
 };
 const picker = t => `<label>채용공고<textarea data-p="post" placeholder="채용공고를 복사해 붙여넣으면 가게와 하는 일을 찾습니다">${esc(t.post)}</textarea></label><div id="pick">${pick(t)}</div>`;
 const PAGE = [
@@ -106,7 +106,7 @@ const PAGE = [
   () => `<h1>일해 본 적이 있습니까?</h1>
    <div class="chips">${chip('had', '1', S.had === true, '있음')}${chip('had', '0', S.had === false, '처음')}</div>
    ${S.had === true ? S.career.map((c, i) => `<div class="box"><h3>일한 곳 ${i + 1}</h3>
-     <input data-c="${i}.place" value="${esc(c.place)}" placeholder="가게 이름" aria-label="가게 이름">
+     <input data-c="${i}.place" value="${esc(c.place)}" placeholder="업체명" aria-label="업체명">
      <div class="two"><label>시작<input type="month" data-c="${i}.from" value="${esc(c.from)}"></label><label>끝<input type="month" data-c="${i}.to" value="${esc(c.to)}"></label></div>
      <h2>한 일</h2>${chips('work.' + i, [...new Set([...duties(S), '계산', '홀 서빙', '손님 응대', '매장 청소', '포장', '배달', ...c.work])], c.work)}
      ${S.career.length > 1 ? `<p><button class="mini" data-act="cdel" data-i="${i}">지우기</button></p>` : ''}</div>`).join('') + '<p><button class="mini" data-act="cadd">일한 곳 추가</button></p>' : ''}
