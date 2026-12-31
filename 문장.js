@@ -221,12 +221,11 @@ function makeSentences(s) {
   const dup = [s.promises.includes('한 번 더 확인하기') && '한 번 더 확인', s.promises.includes('시간 지키기') && '출근 시간|정해진 시간보다|근무 시간도'].filter(Boolean).join('|');
   const memo = fromMemo(s.memo || '').slice(0, 3).map(  // 이력서가 1쪽을 넘지 않게 세 가지까지만
     x => { const alt = dup ? x.alt.map(a => a.replace(new RegExp(`[^.]*(?:${dup})[^.]*\\.`, 'g'), '').trim()).filter(Boolean) : x.alt; return x.ex || !alt.length ? x : { ...x, t: alt[0], alt }; });
-  // 성격이 둘 이상이면 '저는 ~하고 ~한 편입니다' 한 문장으로 묶고 다짐은 두 개까지 붙인다
+  // 성격이 둘 이상이면 '저는 ~하고 ~한 편입니다' 한 문장으로 묶는다
   const traits = memo.filter(x => !x.ex && x.f);
   if (traits.length > 1) {
     const f = traits.map(x => x.f), head = `저는 ${[...f.slice(0, -1).map(x => x[0]), f[f.length - 1][1]].join(f.length > 2 ? ', ' : ' ')} 편입니다.`;
-    const vow = traits.map(x => x.t.split(/(?<=\.) /).slice(1).join(' ')).filter(Boolean).slice(0, 2);
-    const t = [head, ...vow].join(' ');
+    const t = head; // 다짐을 붙이면 뜬금없어진다. 뒤의 직업 문장이 이어 받는다
     memo.splice(memo.indexOf(traits[0]), 1, { t, alt: [t], i: 0 });
     traits.slice(1).forEach(x => memo.splice(memo.indexOf(x), 1));
   }
