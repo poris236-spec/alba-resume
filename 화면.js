@@ -122,7 +122,7 @@ const PAGE = [
   () => `<h1>왜 지원합니까?</h1>${chips('reasons', REASONS.filter(r => JOBS[S.job].guest || !/자주|사람/.test(r)), S.reasons)}
    <label>다른 이유<input data-k="reasonFree" value="${esc(S.reasonFree)}"></label>
    <h2>일할 때 지킬 것 <small>2개 정도</small></h2>${readOf(S).want.length ? `<p class="ex">공고에서 원하는 사람: ${readOf(S).want.join(', ')}</p>` : ''}${chips('promises', Object.keys(PROMISES), S.promises)}
-   <h2>나를 몇 마디로 적기 <small>쉼표로 나눠 세 가지까지 짧게 적으면 자기소개 문장이 됩니다</small></h2><textarea data-k="memo" maxlength="60" aria-label="나를 몇 마디로 적기" placeholder="예: 성실함, 책임감, 친절함">${esc(S.memo)}</textarea><p class="ex">이런 말이 좋게 보입니다: 성실함, 책임감, 꼼꼼함, 친절함, 시간 약속, 빨리 배움, 끈기</p>`,
+   <h2>나를 몇 마디로 적기 <small>쉼표로 나눠 세 가지까지 짧게 적으면 자기소개 문장이 됩니다</small></h2><textarea data-k="memo" maxlength="60" aria-label="나를 몇 마디로 적기" placeholder="예: 성실함, 책임감, 친절함">${esc(S.memo)}</textarea><p class="ex">${S.job} 지원에 좋게 보이는 말: ${WORDS[S.job] || WORDS['다른 일']}</p>`,
   () => {
     if (!S.out) return '<h1>이력서</h1><p>지원 이유에서 이력서 만들기를 누르면 나옵니다.</p>';
     const who = S.exWho || (S.had ? '경력' : '첫');
@@ -133,7 +133,7 @@ const PAGE = [
       <details class="box" ${k === 'm' ? 'open' : ''}><summary>${title} 다른 안 ${opts(k).length}개</summary>${opts(k).map((o, i) => { const on = o.join(' ') === S.out[k].map(x => x.t).join(' '); return `<div class="line opt"><p><b>${i + 1}번</b> ${esc(o.join(' '))}</p><button class="mini" data-act="opt" data-g="${k}" data-i="${i}" ${on ? 'disabled' : ''}>${on ? '사용 중' : '이걸로 쓰기'}</button></div>`; }).join('')}</details>
       <details class="box"><summary>예문 보기</summary><p class="ex">가상 예시입니다. 내 경험과 맞는 것만 넣으십시오.</p>
       <div class="chips">${chip('exWho', '첫', who === '첫', '첫 지원')}${chip('exWho', '경력', who === '경력')}</div>
-      ${EXAMPLES[S.job][who][title].map(t => `<div class="line" style="padding-left:0"><p>${t}</p><button class="mini" data-act="ex" data-g="${k}" data-v="${t}">추가</button></div>`).join('')}</details>`;
+      ${EXAMPLES[S.job][who][title].filter(t => !S.out[k].some(x => x.t.includes(t))).map(t => `<div class="line" style="padding-left:0"><p>${t}</p><button class="mini" data-act="ex" data-g="${k}" data-v="${t}">추가</button></div>`).join('')}</details>`;
     const t = todo();
     return `<h1>문장을 확인하고 저장</h1><button class="mini" data-act="undo" ${S.hist.length ? '' : 'disabled'}>되돌리기</button>
      ${sec('m', '지원동기')}${sec('s', '자기소개')}

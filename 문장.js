@@ -154,6 +154,8 @@ const NEEDS = {
   '학원 보조': '학생의 말을 차분히 듣는 인내심', 사무보조: '숫자 하나도 놓치지 않는 꼼꼼함', '행사 스태프': '갑자기 생긴 일에 빠르게 움직이는 순발력', 배달: '시간과 안전을 함께 지키는 책임감',
   공장: '같은 작업을 정확하게 이어 가는 집중력', 놀이공원: '밝은 태도와 안전을 먼저 살피는 주의력', '호텔·연회장': '단정한 태도와 정중함', 고객센터: '끝까지 듣고 정확히 전하는 차분함', '다른 일': '맡은 일을 끝까지 해내는 책임감',
 };
+// 직업마다 좋게 보이는 말. 적는 칸 아래에 알려 준다. 모두 TRAITS가 문장으로 바꾸는 말이다
+const WORDS = { 편의점: '꼼꼼함, 성실함, 친절함', 카페: '친절함, 꼼꼼함, 손이 빠름', 식당: '민첩함, 체력, 밝음', 패스트푸드: '순발력, 손이 빠름, 협동심', '매장 판매': '친절함, 밝음, 말을 잘함', PC방: '눈치 빠름, 성실함, 컴퓨터', 영화관: '차분함, 친절함, 협동심', 물류: '체력, 끈기, 성실함', '학원 보조': '인내심, 꼼꼼함, 차분함', 사무보조: '꼼꼼함, 컴퓨터, 정직함', '행사 스태프': '순발력, 적극성, 밝음', 배달: '책임감, 시간 약속, 성실함', 공장: '집중력, 끈기, 체력', 놀이공원: '밝음, 적극성, 체력', '호텔·연회장': '예의 바름, 차분함, 배려심', 고객센터: '차분함, 인내심, 말을 잘함', '다른 일': '성실함, 책임감, 친절함' };
 const batchim = w => { if (/[013678LMNR]$/i.test(w)) return true; const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 > 0; };
 const eul = w => w + (batchim(w) ? '을' : '를');
 const wa = w => w + (batchim(w) ? '과' : '와');
@@ -392,4 +394,4 @@ function selfSets(s) {
   if (all.length > 3) add([all[0], all[1], all[all.length - 1]].map(x => x.alt[0]));
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { expSentence, makeSentences, motiveSets, selfSets, fromMemo, timeText, place, batchim, JOBS, KINDS, PLACES, ROLES, REASONS, PROMISES, EXAMPLES, eul, list };
+if (typeof module !== 'undefined') module.exports = { expSentence, makeSentences, motiveSets, selfSets, fromMemo, NEEDS, WORDS, timeText, place, batchim, JOBS, KINDS, PLACES, ROLES, REASONS, PROMISES, EXAMPLES, eul, list };
