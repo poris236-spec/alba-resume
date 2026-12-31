@@ -227,7 +227,7 @@ const fit = () => { const w = $('paper').parentNode.clientWidth; if (w) $('paper
 addEventListener('resize', fit);
 const SAMPLE = { ...blank(), job: '편의점', duty: ['계산', '물품 진열'], name: '김가상', tel: '010-0000-0000', birth: '2007-05-10', email: 'test@example.com', addr: '가상시 가상동', edu: [{ school: '가상고등학교', from: '2023-03', to: '2026-02', major: '', state: '졸업' }], days: ['토', '일'], from: '07:00', to: '13:00', start: '2027-01-09', had: false, acts: { '학교 행사': ['물건 정리'] }, reasons: ['집이 가까움'], promises: ['시간 지키기'] };
 // 결제 전에 베껴 쓰지 못하게 지원동기 한 문장과 자기소개 두 문장만 보여 주고, 나머지는 화면에 글을 아예 넣지 않는다
-{ const o = makeSentences(SAMPLE); SAMPLE.out = { m: o.m.slice(0, 1), s: o.s.slice(2, 4) }; }
+{ const o = makeSentences(SAMPLE); SAMPLE.out = { m: o.m.slice(0, 1), s: o.s.slice(3, 5) }; }
 const HIDDEN = '<div class="bars" aria-hidden="true"><i></i><i></i><i></i></div>';
 function draw(top) {
   const last = S.step === 5;

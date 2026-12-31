@@ -147,6 +147,13 @@ const EXAMPLES = {
   },
 };
 
+// 일마다 필요한 능력. 지원자가 그렇다고 지어내지 않고 '필요하다고 생각합니다'로만 쓴다
+const NEEDS = {
+  편의점: '계산과 진열을 틀리지 않는 꼼꼼함', 카페: '주문을 헷갈리지 않는 정확함과 청결', 식당: '바쁜 시간에도 빠르게 움직이는 민첩함', 패스트푸드: '순서를 지키면서 빨리 움직이는 순발력',
+  '매장 판매': '손님이 원하는 것을 알아채는 친절함', PC방: '여러 일을 함께 챙기는 눈치와 부지런함', 영화관: '많은 손님을 차분히 안내하는 침착함', 물류: '꾸준히 움직이는 체력과 정확함',
+  '학원 보조': '학생의 말을 차분히 듣는 인내심', 사무보조: '숫자 하나도 놓치지 않는 꼼꼼함', '행사 스태프': '갑자기 생긴 일에 빠르게 움직이는 순발력', 배달: '시간과 안전을 함께 지키는 책임감',
+  공장: '같은 작업을 정확하게 이어 가는 집중력', 놀이공원: '밝은 태도와 안전을 먼저 살피는 주의력', '호텔·연회장': '단정한 태도와 정중함', 고객센터: '끝까지 듣고 정확히 전하는 차분함', '다른 일': '맡은 일을 끝까지 해내는 책임감',
+};
 const batchim = w => { if (/[013678LMNR]$/i.test(w)) return true; const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 > 0; };
 const eul = w => w + (batchim(w) ? '을' : '를');
 const wa = w => w + (batchim(w) ? '과' : '와');
@@ -247,7 +254,7 @@ function makeSentences(s) {
   expList(s.actFree).forEach(x => put(self, [x]));
   self.push(...memo.filter(x => x.ex));
   // 적은 경험 바로 뒤에 다짐이 붙지 않게 종류별 약속은 경험 앞에 둔다
-  if (kind && self.length) { const say = kind.say.map(x => x.includes('때') ? x : '일할 때는 ' + x); self.splice(at0, 0, { t: say[0], alt: say, i: 0 }); }
+  if (self.length) { const need = `${s.job === '다른 일' ? '이 일' : s.job + ' 일'}에는 ${NEEDS[s.job]}${batchim(NEEDS[s.job]) ? '이' : '가'} 필요하다고 생각합니다. `, say = (kind ? kind.say : EXAMPLES[s.job].첫.자기소개).map(x => need + x); self.splice(at0, 0, { t: say[0], alt: say, i: 0 }); }
   // 자기소개는 '저는 ~ 생각합니다'로 열고, 경험 뒤에 '일하게 되면 ~하겠습니다'로 맺는다
   const picked = s.promises.filter(p => PROMISES[p]), head = memo.some(x => !x.ex) ? '' : picked[0];
   if (head) self.unshift({ t: VALUES[head], alt: [VALUES[head]], i: 0 });
