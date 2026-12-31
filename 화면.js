@@ -135,7 +135,7 @@ const JOBLIST = () => { const l = Object.keys(JOBS).filter(j => j !== '다른 �
 const HOME = () => `<h1>무엇을 쓸지 몰라도 됩니다</h1><div class="start">
   <button class="main" data-act="mode" data-v="write"><b>처음부터 작성</b><span>질문에 답하면 문장이 나옵니다</span></button>
   <button data-act="mode" data-v="check"><b>이력서 검토</b><span>써 둔 이력서를 지원할 곳에 맞게 고쳐 완성합니다</span></button></div>${JOBLIST()}`;
-const PAY = () => `<h1>${paid ? `${MAX}번을 모두 뽑았습니다` : '결제 후 바로 사용'}</h1>${paid ? '<p>다시 결제하고 새 열쇠를 등록하면 이어서 뽑을 수 있습니다. 작성한 내용은 그대로 있습니다.</p>' : ''}<div class="box"><ul class="give"><li>답을 고르면 지원동기와 자기소개 문장 완성</li><li>업종 ${Object.keys(JOBS).length - 1}가지 예문 (아래 목록)</li><li>채용공고에 맞춘 문장</li><li>써 둔 이력서를 업종에 맞게 고친 완성본</li><li>공고 시간 비교</li><li>이력서 ${MAX}번 뽑기 (인쇄, PDF, 워드)</li></ul>
+const PAY = () => `<h1>${paid ? `${MAX}번을 모두 뽑았습니다` : '결제하고 열쇠를 받아 사용'}</h1>${paid ? '<p>다시 결제하고 새 열쇠를 등록하면 이어서 뽑을 수 있습니다. 작성한 내용은 그대로 있습니다.</p>' : ''}<div class="box"><ul class="give"><li>답을 고르면 지원동기와 자기소개 문장 완성</li><li>업종 ${Object.keys(JOBS).length - 1}가지 예문 (아래 목록)</li><li>채용공고에 맞춘 문장</li><li>써 둔 이력서를 업종에 맞게 고친 완성본</li><li>공고 시간 비교</li><li>이력서 ${MAX}번 뽑기 (인쇄, PDF, 워드)</li></ul>
   <p><b>3,900원</b></p>
   ${PAY_URL ? `<a class="go" href="${esc(PAY_URL)}" target="_blank" rel="noopener">결제하기</a>` : '<p class="ex">결제 링크 준비 중</p>'}</div>
   ${JOBLIST()}
