@@ -83,9 +83,9 @@ const pick = t => {
   const rows = [['하는 일', r.duty.join(', ')], ['시간', days], ['원하는 사람', r.want.join(', ')], ['준비할 것', r.bring.join(', ')]].filter(x => x[1]);
   return (t.post.trim() ? `<div class="box"><h3>공고에서 찾은 것</h3>${rows.length ? `<table class="res">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('')}</table>` : '<p class="ex">찾은 것이 없습니다. 아래에서 고르십시오.</p>'}</div>` : '')
     + `<h2>일할 곳</h2>${jobChips(t.job)}${t.job ? `${KINDS[t.job] ? `<h2>어떤 ${JOBS[t.job].at}입니까? <small>고르면 문장이 그에 맞게 나옵니다</small></h2>${chips('kind', Object.keys(KINDS[t.job]), [t.kind])}` : t.job === '다른 일' ? `<label>어떤 곳입니까?<input data-p="kind" value="${esc(t.kind)}" placeholder="예: 세차장, 꽃집, 도서관"></label>` : ''}
-    <label>가게 이름 (선택)<input data-p="shop" value="${esc(t.shop)}"></label><h2>지원하는 일 <small>여러 개 선택</small></h2>${chips('duty', duties(t), t.duty)}` : ''}`;
+    <label>가게 이름<input data-p="shop" value="${esc(t.shop)}"></label><h2>지원하는 일 <small>여러 개 선택</small></h2>${chips('duty', duties(t), t.duty)}` : ''}`;
 };
-const picker = t => `<label>채용공고 (있으면)<textarea data-p="post" placeholder="채용공고를 복사해 붙여넣으면 가게와 하는 일을 찾습니다">${esc(t.post)}</textarea></label><div id="pick">${pick(t)}</div>`;
+const picker = t => `<label>채용공고<textarea data-p="post" placeholder="채용공고를 복사해 붙여넣으면 가게와 하는 일을 찾습니다">${esc(t.post)}</textarea></label><div id="pick">${pick(t)}</div>`;
 const PAGE = [
   () => `<h1>어디에 지원합니까?</h1>${picker(S)}`,
   () => `<h1>기본 정보</h1>
