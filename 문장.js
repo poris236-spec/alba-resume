@@ -29,7 +29,7 @@ const KINDS = {
     일식당: { say: ['날음식을 다루는 곳인 만큼 위생을 먼저 챙기겠습니다.', '음식이 나오면 바로 손님에게 가져가겠습니다.'] },
     치킨집: { duty: ['포장'], say: ['배달 주문과 매장 주문을 나눠 확인하겠습니다.', '포장할 때 소스와 음료를 빠뜨리지 않겠습니다.'] },
     피자집: { duty: ['포장'], say: ['주문받은 크기와 토핑을 다시 읽어 확인하겠습니다.', '포장할 때 빠진 것이 없는지 보겠습니다.'] },
-    술집: { say: ['술을 주문받을 때는 나이 확인을 빠뜨리지 않겠습니다.', '늦은 시간까지 자리 정리를 꼼꼼히 하겠습니다.'] },
+    술집: { say: ['술을 주문받을 때는 나이 확인을 빠뜨리지 않겠습니다.', '손님이 나간 자리는 바로 치우겠습니다.'] },
     뷔페: { duty: ['음식 채우기'], say: ['비어 가는 음식을 먼저 살피고 채우겠습니다.', '빈 접시를 바로바로 치우겠습니다.'] },
   },
   카페: {
@@ -50,17 +50,19 @@ const place = s => (s.shop || '').trim() || s.kind || JOBS[s.job].at;
 const does = c => [...c.work, ...(c.etc || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean)];
 const PLACES = { '학교 행사': '학교 행사에서', '동아리': '동아리에서', '학급 역할': '학급에서', '봉사활동': '봉사활동에서' };
 const ROLES = {
-  '물건 정리': ['물건을 제자리에 두는 일부터 꼼꼼히 하겠습니다.', '빈자리와 흐트러진 물건을 먼저 살피겠습니다.'],
+  '물건 정리': ['물건을 제자리에 꼼꼼히 정리하겠습니다.', '빈자리와 흐트러진 물건을 먼저 살피겠습니다.'],
   '사람 안내': ['손님이 찾는 것을 먼저 묻고 안내하겠습니다.', '처음 온 손님도 헤매지 않게 안내하겠습니다.'],
-  '돈 계산': ['금액을 한 번 더 확인하고 계산하겠습니다.', '거스름돈까지 확인한 뒤 건네겠습니다.'],
-  '청소와 뒷정리': ['쓰고 난 자리를 바로 치우겠습니다.', '마감 청소까지 빠뜨리지 않겠습니다.'],
-  '음식 준비': ['손을 자주 씻고 재료를 깨끗하게 다루겠습니다.', '위생을 먼저 챙기며 일하겠습니다.'],
-  '연락과 일정 챙기기': ['전달받은 일은 적어 두고 빠뜨리지 않겠습니다.', '바뀐 일정은 바로 확인하고 알리겠습니다.'],
+  '돈 계산': ['금액을 꼼꼼히 확인하고 계산하겠습니다.', '거스름돈까지 확인한 뒤 건네겠습니다.'],
+  '청소와 뒷정리': ['쓰고 난 자리를 바로 치우겠습니다.', '뒷정리까지 빠뜨리지 않겠습니다.'],
+  '음식 준비': ['재료를 깨끗하게 다루겠습니다.', '위생을 먼저 챙기며 일하겠습니다.'],
+  '연락과 일정 챙기기': ['전달받은 내용을 빠뜨리지 않고 챙기겠습니다.', '바뀐 일정은 바로 확인하고 알리겠습니다.'],
 };
+// 활동에서 맡은 일이 지원하는 일과 이어질 때만 약속 문장을 붙인다
+const ROLE_FIT = { '물건 정리': /진열|재고|(?<!문서 |우편 )정리|분류|포장|조립/, '사람 안내': /안내|응대|서빙|주문|상담|전화/, '돈 계산': /계산|판매|주문/, '청소와 뒷정리': /청소|정리|설거지/, '음식 준비': /조리|음료|음식|주방/, '연락과 일정 챙기기': /전화|출결|입력|문서|상담|행사 준비/ };
 const REASONS = ['집이 가까움', '시간이 맞음', '자주 가는 곳', '일을 배우고 싶음', '사람 대하는 일이 좋음', '생활비를 벌고 싶음'];
 const PROMISES = {
   '시간 지키기': ['출근 시간을 꼭 지키겠습니다.', '정해진 시간보다 먼저 도착해 준비하겠습니다.'],
-  '먼저 인사하기': ['손님에게 먼저 인사하겠습니다.', '손님이 들어오면 밝게 인사하겠습니다.'],
+  '먼저 인사하기': ['손님에게 먼저 인사하겠습니다.', '손님에게 늘 밝게 인사하겠습니다.'],
   '한 번 더 확인하기': ['맡은 일은 끝낸 뒤 한 번 더 확인하겠습니다.', '실수가 없도록 한 번 더 살피겠습니다.'],
   '모르면 묻기': ['모르는 일은 짐작하지 않고 바로 묻겠습니다.', '처음 배우는 일은 적어 가며 익히겠습니다.'],
   '오래 일하기': ['오래 일할 생각으로 지원했습니다.', '한곳에서 꾸준히 일하고 싶습니다.'],
@@ -140,6 +142,18 @@ const batchim = w => { if (/[013678LMNR]$/i.test(w)) return true; const c = w.ch
 const eul = w => w + (batchim(w) ? '을' : '를');
 const wa = w => w + (batchim(w) ? '과' : '와');
 const list = a => a.length < 2 ? a.join('') : a.length === 2 && !/[과와] /.test(a[0]) ? wa(a[0]) + ' ' + a[1] : a.join(', ');
+// '주문 받기' -> '주문을 받는', '물품 진열' -> '물품을 진열하는'. '일' 앞에 붙여 쓴다
+const DOING = { '매점 판매': ['매점에서 판매하고', '매점에서 판매하는'], '주방 보조': ['주방 일을 돕고', '주방 일을 돕는'], 상하차: ['상하차를 하고', '상하차를 하는'], '홀 서빙': ['홀 서빙을 하고', '홀 서빙을 하는'], '연회 서빙': ['연회 서빙을 하고', '연회 서빙을 하는'] };
+const doing = (d, and) => {
+  if (DOING[d]) return DOING[d][and ? 0 : 1];
+  const v = d.match(/^(상담 내용|\S+) (.+)기$/), n = d.match(/^(\S+) (\S+)$/);
+  if (v) return `${eul(v[1])} ${and ? v[2] + '고' : v[2].replace(/만들$/, '만드') + '는'}`;
+  return `${n ? eul(n[1]) + ' ' + n[2] : d}하${and ? '고' : '는'}`;
+};
+// 할 일 앞 두 개. '-기'로 끝나는 것이 섞이면 풀어 쓴다: '계산과 물품 진열', '주문을 받고 음료를 만드는 일'
+const work = a => { const l = a.slice(0, 2); return l.some(d => /기$/.test(d)) ? l.map((d, i) => doing(d, i < l.length - 1)).join(' ') + ' 일' : list(l); };
+// 직접 적은 '음료 만듦', '계산 했음'을 '맡았습니다' 앞에 쓸 수 있게 바꾼다
+const noun = d => d.replace(/만(?:듦|듬|들었음)$/, '만들기').replace(/(?:팜|팔았음)$/, '판매').replace(/ ?(?:했음|함|해 ?봄)$/, '');
 const endDot = t => /[.!?]$/.test(t) ? t : t + '.';
 
 function timeText(s) {
@@ -152,63 +166,77 @@ function timeText(s) {
 function makeSentences(s) {
   const motive = [], self = [];
   const put = (arr, opts) => arr.push({ t: opts[0], alt: opts, i: 0 });
-  const duty = s.duty[0], at = place(s), shop = (s.shop || '').trim(), job = JOBS[s.job], todo = list(s.duty.slice(0, 2));
-  const when = '월화수목금토일'.split('').filter(d => s.days.includes(d)).map(d => d + '요일').join(', ');
+  const duty = s.duty[0], at = place(s), shop = (s.shop || '').trim(), job = JOBS[s.job], todo = list(s.duty.slice(0, 2)), wish = duty ? `${eul(work(s.duty))} 맡고 싶어` : '일하고 싶어';
+  const days = '월화수목금토일'.split('').filter(d => s.days.includes(d)), when = { 토일: '주말', 월화수목금: '평일' }[days.join('')] || list(days.map(d => d + '요일'));
   // [첫 문장으로 쓸 때, 뒤에 이어 쓸 때]
   const R = {
-    '집이 가까움': [['집에서 가까워 꾸준히 다닐 수 있다고 생각해 지원했습니다.', `집에서 다니기 좋은 ${at}${batchim(at) ? '이라' : '라'} 지원했습니다.`], ['집이 가까워 출근 시간을 지키기 좋습니다.', '집에서 가까워 오가는 시간이 짧습니다.']],
-    '시간이 맞음': [[when ? `${when}에 일할 수 있어 지원했습니다.` : '일할 수 있는 시간이 맞아 지원했습니다.', '근무 시간이 제 일정과 맞아 지원했습니다.'], [when ? `${when}에 일할 수 있습니다.` : '근무 시간이 제 일정과 맞습니다.', '정해진 요일에 꾸준히 나올 수 있습니다.']],
-    '자주 가는 곳': [[`평소 ${eul(at)} 자주 이용하면서 일하는 모습에 관심이 생겨 지원했습니다.`, `손님으로 자주 가던 ${at}에서 직접 일해 보고 싶어 지원했습니다.`], [`평소에도 ${eul(at)} 자주 이용합니다.`, `손님으로 ${at}에 자주 갑니다.`]],
-    '일을 배우고 싶음': [[duty ? `${duty} 일을 배우고 싶어 지원했습니다.` : `${s.job} 일을 배우고 싶어 지원했습니다.`, `${at}에서 하는 일을 하나씩 배우고 싶어 지원했습니다.`], [duty ? `${duty} 일부터 배우고 싶습니다.` : `${s.job} 일을 하나씩 배우고 싶습니다.`, '맡은 일은 처음부터 제대로 배우고 싶습니다.']],
-    '사람 대하는 일이 좋음': [[`사람을 대하는 일을 좋아해 ${at}에 지원했습니다.`, '손님과 직접 만나는 일을 하고 싶어 지원했습니다.'], ['사람을 대하는 일을 좋아합니다.', '손님과 직접 만나는 일을 하고 싶습니다.']],
+    '집이 가까움': [[`집에서 가까워 다니기 편한 ${at}에서 ${wish} 지원했습니다.`, `집에서 다니기 좋아 ${at}에 지원했습니다.`], ['집이 가까워 출근 시간을 지키기 좋습니다.', '집에서 가까워 오가는 시간이 짧습니다.']],
+    '시간이 맞음': [[when ? `${when}에 일할 수 있어 ${at}에 지원했습니다.` : `근무 시간이 제 일정과 맞아 ${at}에 지원했습니다.`, `${at}의 근무 시간이 제 일정과 맞아 지원했습니다.`], [when ? `근무 시간도 제 일정과 맞아 ${when}에 일할 수 있습니다.` : '근무 시간도 제 일정과 맞습니다.', when ? `${when}에 일할 수 있습니다.` : '근무 시간이 제 일정과 잘 맞습니다.']],
+    '자주 가는 곳': [[`평소 자주 가던 ${at}에서 직접 일해 보고 싶어 지원했습니다.`, `평소 ${at}에 자주 다녀 익숙해서 지원했습니다.`], [`평소에도 ${eul(at)} 자주 이용합니다.`, `평소에도 ${at}에 자주 갑니다.`]],
+    '일을 배우고 싶음': [[duty ? `${at}에서 ${work([duty])}부터 배우고 싶어 지원했습니다.` : `${at}에서 하는 일을 배우고 싶어 지원했습니다.`, `${at}에서 하는 일을 하나씩 배우고 싶어 지원했습니다.`], [duty ? `${work([duty])}부터 제대로 배우고 싶습니다.` : `${at}에서 하는 일을 하나씩 배우고 싶습니다.`, '맡은 일은 처음부터 제대로 배우고 싶습니다.']],
+    '사람 대하는 일이 좋음': job.guest ? [[`사람을 대하는 일을 좋아해 ${at}에 지원했습니다.`, `손님을 대하는 일을 하고 싶어 ${at}에 지원했습니다.`], ['사람을 대하는 일을 좋아합니다.', '손님을 대하는 일을 하고 싶습니다.']]
+      : [[`사람들과 함께하는 일을 좋아해 ${at}에 지원했습니다.`, `여러 사람과 함께 일하고 싶어 ${at}에 지원했습니다.`], ['사람들과 함께하는 일을 좋아합니다.', '여러 사람과 함께 일하고 싶습니다.']],
     '생활비를 벌고 싶음': [['생활비를 직접 벌고 싶어 지원했습니다.', '제 힘으로 생활비를 마련하고 싶어 지원했습니다.'], ['생활비를 직접 벌고 싶습니다.', '필요한 돈은 제가 일해서 마련하고 싶습니다.']],
   };
-  const want = todo ? `${at}에서 ${todo} 일을 하고 싶어 지원했습니다.` : `${at}에서 일하고 싶어 지원했습니다.`;
-  if ((s.post || '').trim() && (shop || todo)) put(motive, [`${shop ? shop + '의 ' : ''}${todo ? todo + ' ' : ''}채용공고를 보고 지원했습니다.`, want]);
+  const want = `${at}에서 ${wish} 지원했습니다.`;
+  if ((s.post || '').trim() && (shop || todo)) put(motive, [/기(?: |과|와|$)/.test(todo) ? `${shop ? shop + '의 ' : ''}채용공고를 보고 지원했습니다. ${eul(work(s.duty))} 맡고 싶습니다.` : `${shop ? shop + '의 ' : ''}${todo ? todo + ' ' : ''}채용공고를 보고 지원했습니다.`, want]);
   else if (shop) put(motive, [want]);
   s.reasons.forEach(r => put(motive, R[r][motive.length ? 1 : 0]));
   if (s.reasonFree.trim()) put(motive, [endDot(s.reasonFree.trim())]);
 
+  // 고른 '지킬 것'과 겹치는 말은 메모 문장에서 뺀다. 성격은 앞에, 겪은 일은 뒤에 둔다
+  const dup = [s.promises.includes('한 번 더 확인하기') && '한 번 더 확인', s.promises.includes('시간 지키기') && '출근 시간|정해진 시간보다'].filter(Boolean).join('|');
+  const memo = fromMemo(s.memo || '').map(x => { const alt = dup ? x.alt.map(a => a.replace(new RegExp(`[^.]*(?:${dup})[^.]*\\.`, 'g'), '').trim()).filter(Boolean) : x.alt; return x.ex || !alt.length ? x : { ...x, t: alt[0], alt }; });
+  memo.filter(x => !x.ex).forEach((x, i) => { const t = i ? x.t.replace(/^저는 맡은 일을/, '맡은 일도').replace(/^저는 /, '') : x.t; self.push({ ...x, t, alt: [t, ...x.alt.slice(1)] }); });
   if (s.had === true) {
-    s.career.filter(c => c.place.trim() && does(c).length).forEach(c => {
-      const w = list(does(c)), k = v => `${+v.slice(0, 4)}년 ${+v.slice(5)}월`;
+    const jobs = s.career.filter(c => c.place.trim() && does(c).length);
+    jobs.forEach((c, i) => {
+      const w = eul(list(does(c).map(noun))), k = v => `${+v.slice(0, 4)}년 ${+v.slice(5)}월`, p = c.place.trim();
       const span = c.from && c.to && c.from < c.to ? `${k(c.from)}부터 ${c.to.slice(0, 4) === c.from.slice(0, 4) ? +c.to.slice(5) + '월' : k(c.to)}까지 ` : '';
-      put(self, [`${c.place.trim()}에서 ${span}${eul(w)} 맡았습니다.`, `${c.place.trim()}에서 일하며 ${eul(w)} 했습니다.`]);
+      const l = [`${p}에서 ${span}${w} 맡았습니다.`, `${p}에서는 ${span}${w} 담당했습니다.`];
+      put(self, i % 2 ? l.reverse() : l);
     });
-    const same = s.duty.filter(d => s.career.some(c => c.place.trim() && does(c).includes(d)));
-    if (same.length) put(self, [`지원하는 일 중 ${same.join(', ')}은(는) 해 본 적이 있습니다.`.replace(/(.)은\(는\)/, (m, ch) => ch + (batchim(ch) ? '은' : '는')), '해 본 일을 살려 빨리 적응하겠습니다.']);
+    const did = jobs.flatMap(does), same = list(s.duty.filter(d => did.includes(d)).slice(0, 3));
+    if (same) put(self, [`이번에 지원하는 일 중 ${same}${batchim(same) ? '은' : '는'} 이미 해 봤습니다.`, '해 본 일을 살려 빨리 적응하겠습니다.']);
+    else if (job.guest && did.some(d => /손님|서빙|주문|상담/.test(d))) put(self, ['손님을 대하는 일은 이미 해 봤습니다.', '손님을 대해 본 경험이 있습니다.']);
   } else if (s.had === false) {
-    const learn = duty ? `${duty} 일부터` : '맡은 일부터';
+    const learn = duty ? `${work([duty])}부터` : '맡은 일부터';
     put(self, [`아르바이트는 처음이지만 ${learn} 차근차근 배우겠습니다.`, `첫 아르바이트인 만큼 ${learn} 정확히 익히겠습니다.`]);
   }
-  const used = new Set();
-  Object.entries(s.acts).filter(([, r]) => r.length).forEach(([p, r]) => {
-    const w = list(r);
-    put(self, [`${PLACES[p]} ${eul(w)} 맡았습니다.`, `${PLACES[p]} ${eul(w)} 한 경험이 있습니다.`]);
-    const k = r.find(x => !used.has(x));
-    const say = k && ROLES[k].filter(x => job.guest || !/손님|거스름돈/.test(x));
-    if (say && say.length) { used.add(k); put(self, say); }
+  const at0 = self.length, acts = Object.entries(s.acts).filter(([, r]) => r.length), kind = (KINDS[s.job] || {})[s.kind];
+  const role = !kind && acts.flatMap(([, r]) => r).find(k => (job.guest || !/안내|계산/.test(k)) && (duty ? s.duty : job.duty).some(d => ROLE_FIT[k].test(d)));
+  acts.forEach(([p, r], i) => {
+    const w = eul(list(r)), l = [`${PLACES[p]} ${w} 맡았습니다.`, `${PLACES[p]}는 ${w} 담당했습니다.`];
+    put(self, i % 2 ? l.reverse() : l);
+    if (role && acts.findIndex(([, x]) => x.includes(role)) === i) put(self, ROLES[role].map(x => '그 경험을 살려 ' + x));
   });
-  s.actFree.split(/[\n.]+/).map(x => x.trim()).filter(Boolean).forEach(x => put(self, [expSentence(x)]));
-  self.push(...fromMemo(s.memo || ''));
-  const kind = (KINDS[s.job] || {})[s.kind];
-  if (kind && self.length) put(self, kind.say);
-  s.promises.forEach(p => put(self, PROMISES[p]));
+  expList(s.actFree).forEach(x => put(self, [x]));
+  self.push(...memo.filter(x => x.ex));
+  // 적은 경험 바로 뒤에 다짐이 붙지 않게 종류별 약속은 경험 앞에 둔다
+  if (kind && self.length) self.splice(at0, 0, { t: kind.say[0], alt: kind.say, i: 0 });
+  // 지킬 것은 두 개씩 한 문장으로 묶는다. '오래 일하기'는 맨 뒤에 둔다
+  const vow = p => p === '먼저 인사하기' && !job.guest ? ['함께 일하는 분들께 먼저 인사하겠습니다.', '출근하면 먼저 밝게 인사하겠습니다.'] : PROMISES[p];
+  const vows = s.promises.filter(p => p !== '오래 일하기').map(vow);
+  for (let i = 0; i < vows.length; i += 2) put(self, vows[i].map((x, j) => vows[i + 1] ? `${x.replace('겠습니다.', '고,')} ${vows[i + 1][j]}` : x));
+  if (s.promises.includes('오래 일하기')) put(self, vow('오래 일하기'));
+  // 고객센터에서는 손님 대신 고객이라 쓴다. 직접 적은 말(경력, 경험, 메모, 지원 이유)은 그대로 둔다
+  if (s.job === '고객센터') [...motive, ...self].filter(x => x.alt.length > 1 && !/(?:맡았|담당했)습니다/.test(x.t)).forEach(x => { x.t = x.t.replace(/손님/g, '고객'); x.alt = x.alt.map(a => a.replace(/손님/g, '고객')); });
   return { m: motive, s: self };
 }
 
 // 지원동기 여러 안. 고른 답에 있는 사실과 '하고 싶습니다', '하겠습니다'만 쓴다
 function motiveSets(s) {
-  const at = place(s), todo = list(s.duty.slice(0, 2)), guest = JOBS[s.job].guest, out = [];
-  const lead = makeSentences({ ...s, reasons: [], reasonFree: '' }).m.map(x => x.t).slice(0, 1), work = todo ? `${todo} 일` : '맡은 일';
+  const at = place(s), guest = JOBS[s.job].guest, out = [];
+  const lead = makeSentences({ ...s, reasons: [], reasonFree: '' }).m.map(x => x.t).slice(0, 1);
   const add = (...a) => { const l = a.filter(Boolean); if (l.length && !out.some(x => x.join() === l.join())) out.push(l); };
   if (s.reasons.length || s.reasonFree.trim()) add(...makeSentences(s).m.map(x => x.t));
-  if (s.had) s.career.filter(c => c.place.trim() && does(c).length).slice(0, 2).forEach(c => add(`${c.place.trim()}에서 ${eul(list(does(c).slice(0, 2)))} 해 본 경험을 살려 ${at}에서 일하고 싶어 지원했습니다.`, '해 본 일은 바로 돕고, 다른 부분은 빨리 배우겠습니다.'));
+  if (s.had) s.career.filter(c => c.place.trim() && does(c).length).slice(0, 2).forEach(c => add(`${c.place.trim()}에서 ${eul(list(does(c).map(noun).slice(0, 2)))} 해 본 경험을 살려 ${at}에서 일하고 싶어 지원했습니다.`, '해 본 일은 바로 돕고, 다른 부분은 빨리 배우겠습니다.'));
   Object.entries(s.acts).filter(([, r]) => r.length).slice(0, 2).forEach(([p, r]) => add(`${PLACES[p]} ${eul(list(r.slice(0, 2)))} 맡았던 경험을 ${at}에서도 살리고 싶어 지원했습니다.`, '작은 일도 끝까지 하겠습니다.'));
-  add(...lead, `${work}부터 정확히 익혀 도움이 되겠습니다.`);
-  add(`${at}에서 ${todo ? todo + ' 일을' : '하는 일을'} 처음부터 제대로 배우고 싶어 지원했습니다.`, '알려 주신 내용은 적어 가며 익히겠습니다.');
-  if (guest) add(`손님을 직접 만나는 일을 하고 싶어 ${at}에 지원했습니다.`, '먼저 인사하고, 손님이 필요한 것을 잘 듣고 돕겠습니다.');
-  add(`정해진 시간에 꾸준히 일하고 싶어 ${at}에 지원했습니다.`, '출근 시간을 지키고, 맡은 일은 끝낸 뒤 한 번 더 확인하겠습니다.');
+  add(lead[0] || `${at}에서 일하고 싶어 지원했습니다.`, `${s.duty.length ? work(s.duty) : '맡은 일'}부터 정확히 익혀 도움이 되겠습니다.`);
+  add(`${at}에서 ${eul(s.duty.length ? work(s.duty) : '하는 일')} 처음부터 제대로 배우고 싶어 지원했습니다.`, '알려 주신 내용은 적어 가며 익히겠습니다.');
+  const who = s.job === '고객센터' ? '고객' : '손님';
+  if (guest) add(`${eul(who)} 대하는 일을 하고 싶어 ${at}에 지원했습니다.`, `먼저 인사하고, ${who}이 필요한 것을 잘 듣고 돕겠습니다.`);
+  add(`정해진 시간에 맞춰 일하고 싶어 ${at}에 지원했습니다.`, '출근 시간을 지키고, 맡은 일은 끝낸 뒤 한 번 더 확인하겠습니다.');
   add(`여러 사람과 손발을 맞춰 일해 보고 싶어 ${at}에 지원했습니다.`, '제 일이 끝나면 바쁜 곳부터 돕겠습니다.');
   add(`제 힘으로 생활비를 마련하고 싶어 ${at}에 지원했습니다.`, '일한 만큼 책임을 다하겠습니다.');
   return out;
@@ -218,7 +246,7 @@ function motiveSets(s) {
 const TRAITS = [
   [/꼼꼼|세심/, ['저는 꼼꼼한 편입니다. 맡은 일은 끝낸 뒤 한 번 더 확인하겠습니다.', '작은 부분까지 살피는 편이라 실수를 줄일 자신이 있습니다.']],
   [/성실|부지런/, ['저는 맡은 일을 꾸준히 하는 편입니다. 출근 시간부터 지키겠습니다.', '부지런히 움직이며 할 일을 먼저 찾겠습니다.']],
-  [/일찍 ?일어|아침형|아침에 ?강/, ['아침에 일찍 일어나는 편이라 이른 출근도 자신 있습니다.', '아침 시간을 잘 지켜 하루를 일찍 시작합니다.']],
+  [/일찍 ?일어|아침형|아침에 ?강/, ['아침에 일찍 일어나는 편이라 출근 시간을 잘 지킬 수 있습니다.', '아침 시간을 잘 지켜 하루를 일찍 시작합니다.']],
   [/밝|명랑|긍정|잘 ?웃/, ['밝은 성격이라 처음 보는 사람에게도 먼저 인사합니다.', '바쁜 때에도 밝은 표정으로 일하겠습니다.']],
   [/친절|상냥/, ['상대방의 말을 끝까지 듣고 친절하게 답하겠습니다.', '사람들에게 친절하다는 말을 듣도록 일하겠습니다.']],
   [/붙임성|사교|친화|사람.*(?:좋아|잘)|낯.*안 ?가/, ['낯을 가리지 않아 새로운 사람과도 금방 어울립니다.', '함께 일하는 사람들과 먼저 이야기하며 손발을 맞추겠습니다.']],
@@ -236,35 +264,49 @@ const TRAITS = [
 // 경험을 짧게 적은 말('음료를 팜', '서빙 했음')을 '~한 경험이 있습니다' 문장으로 바꾼다. 다짐 문장은 붙이지 않는다
 // shortcut: 아는 일 낱말만 다듬는다. 자유로운 글까지 고치려면 AI 연결이 필요하다
 function expSentence(x) {
-  if (/없|안 |못 /.test(x)) return endDot(x);
+  if (/없|(?<!동)안 |못 /.test(x)) return endDot(x);
   const of = o => o && eul(o) + ' ', to = o => o && o + ' ';
   const WORK = [
     [/팜|팖|팔음|팔았|팔아|팔기|팔고|판매/, o => `${of(o)}판매해 본`],
     [/만듦|만듬|만들/, o => `${of(o)}만들어 본`],
     [/서빙|서빕/, o => `${to(o)}서빙을 해 본`],
-    [/설거지|설겆이/, () => '설거지를 해 본'],
+    [/설거지|설겆이/, o => `${to(o)}설거지를 해 본`],
     [/청소|치움|치웠|치우/, o => `${to(o)}청소를 해 본`],
-    [/계산|카운터|캐셔|포스/, () => '계산을 해 본'],
+    [/계산|카운터|캐셔|포스/, o => `${to(o)}계산을 해 본`],
     [/포장/, o => `${to(o)}포장을 해 본`],
     [/배달/, o => `${to(o)}배달을 해 본`],
-    [/진열|정리/, o => `${to(o)}정리를 해 본`],
+    [/진열/, o => `${of(o)}진열해 본`], [/정리/, o => `${to(o)}정리를 해 본`],
     [/안내/, o => `${to(o)}안내를 해 본`],
-    [/응대|손님/, () => '손님을 응대해 본'],
-    [/전단|찌라시/, () => '전단지를 나눠 드려 본'],
-    [/상하차|택배|짐 ?(?:나|날|옮)/, () => '짐을 나르는 일을 해 본'],
+    [/(?:손님|고객(?!센터)) ?응대|응대|손님/, o => `${to(o)}손님을 응대해 본`],
+    [/분류/, o => `${of(o)}분류해 본`],
+    [/전단|찌라시/, o => `${to(o)}전단지를 돌려 본`],
+    [/상하차|택배|짐 ?(?:나|날|옮)/, o => `${to(o)}짐을 나르는 일을 해 본`],
     [/조리|요리|튀|구움|구웠|굽/, o => `${to(o)}조리를 해 본`],
-    [/주문/, () => '주문을 받아 본'], [/재고/, () => '재고를 관리해 본'], [/발주/, () => '발주를 해 본'],
-    [/상담/, o => `${to(o)}상담을 해 본`], [/예약|접수/, o => `${to(o)}접수를 해 본`], [/분리수거/, () => '분리수거를 해 본'], [/세차/, () => '세차를 해 본'],
+    [/주문/, o => `${to(o)}주문을 받아 본`], [/재고 ?(?:를 ?)?(?:확인|체크|파악)/, o => `${to(o)}재고를 확인해 본`], [/재고/, o => `${to(o)}재고를 관리해 본`], [/발주/, o => `${to(o)}발주를 해 본`],
+    [/상담/, o => `${to(o)}상담을 해 본`], [/예약/, o => `${to(o)}예약을 받아 본`], [/접수/, o => `${to(o)}접수를 해 본`], [/분리수거/, o => `${to(o)}분리수거를 해 본`], [/세차/, o => `${to(o)}세차를 해 본`],
     [/돌봄|돌봤|돌보/, o => `${of(o)}돌봐 본`], [/가르(?:침|쳤|쳐)|과외/, o => `${of(o)}가르쳐 본`], [/도와줌|도와줬|도왔|도움$/, o => `${of(o)}도와 본`],
+    [/(?<![가-힣])일 ?(?:했|함$|해 ?[봄봤])/, o => `${to(o)}일해 본`],
   ];
-  const w = WORK.find(([re]) => re.test(x));
+  // 적은 장소와 기간은 빠지지 않게 떼어 두었다가 앞에 붙인다
+  const at = (x.match(/^\S+에서(?= )/) || [''])[0], long = (x.match(/ (\d+ ?(?:개월|년|주|일)|[한두세네] ?달)(?: ?간| ?동안)?(?= |$)(?! ?전)/) || ['', '']);
+  const w = WORK.find(([re]) => re.test(x)), y = x.slice(at.length).replace(long[0], '').trim();
+  // 여러 일을 이어 적었거나 '판매 1등'처럼 숫자가 있으면 줄이지 않는다
+  const many = /\d/.test(y) || /[,·/]|[가-힣](?:랑|하고|와|과) /.test(y) && WORK.filter(([re]) => re.test(y)).length > 1;
   // 일 낱말 뒤에 할 말이 더 길면 적은 내용이 잘리지 않게 그대로 둔다
-  if (w && x.length - x.search(w[0]) <= 14) return `${w[1](x.slice(0, x.search(w[0])).trim().replace(/[을를]$/, '').trim())} 경험이 있습니다.`;
+  if (w && !many && y.length - y.search(w[0]) <= 14) return `${to(at)}${long[1] && long[1] + ' 동안 '}${w[1](y.slice(0, y.search(w[0])).trim().replace(/[을를]$/, '').trim())} 경험이 있습니다.`;
   if (/니다[.!?~]*$/.test(x)) return endDot(x);
   const past = x.match(/^(.*[았었였했왔봤줬웠렸냈갔췄쳤켰])(?:음|다|어요|어)[.!~]*$/);
   if (past && !/(?:했음|했다|했어|봤음|봤어|봤다)[.!~]*$/.test(x)) return `${past[1]}습니다.`;
   const bare = x.replace(/ ?(?:함|했음|했다|했어|해 ?(?:봄|봤음|봤어|봤다))$/, '');
+  if (/(?:매일|자주|가끔)$/.test(bare)) return `${bare} 했습니다.`;
+  if (/(?:도우미|스태프|보조|조교|알바|아르바이트)$/.test(bare)) return `${eul(bare)} 해 본 경험이 있습니다.`;
   return /경험$/.test(bare) ? `${bare}이 있습니다.` : `${bare} 경험이 있습니다.`;
+}
+// 여러 개를 적으면 '경험이 있습니다'가 되풀이되지 않게 두 번째부터 바꾸고 둘씩 잇는다
+function expList(text) {
+  const l = text.split(/[\n.]+/).map(x => x.trim()).filter(Boolean).map(expSentence).map((x, i) => i ? x.replace(/본 경험이 있습니다\.$/, '본 적도 있습니다.').replace(/경험이 있습니다\.$/, '경험도 있습니다.') : x), out = l.slice(0, 1);
+  for (let i = 1; i < l.length; i++) out.push(/도 있습니다\.$/.test(l[i]) && /도 있습니다\.$/.test(l[i + 1]) ? l[i].replace(/있습니다\.$/, '있고, ') + l[++i] : l[i]);
+  return out;
 }
 function fromMemo(text) {
   const seen = new Set();
@@ -288,7 +330,7 @@ function fromMemo(text) {
 function selfSets(s) {
   const all = makeSentences(s).s, out = [], add = l => { if (l.length && !out.some(x => x.join() === l.join())) out.push(l); };
   add(all.map(x => x.alt[0])); add(all.map(x => x.alt[1] || x.alt[0]));
-  if (all.length > 2) { add([...all.slice(1).map((x, i) => x.alt[i % x.alt.length]), all[0].alt[0]]); if (all.length > 3) add(all.slice(0, 3).map(x => x.alt[0])); }
+  if (all.length > 2) { if (!/^그 경험|도 있|^맡은 일도/.test(all[1].alt[0])) add([...all.slice(1).map((x, i) => x.alt[i % x.alt.length]), all[0].alt[0]]); if (all.length > 3) add(all.slice(0, 3).map(x => x.alt[0])); }
   return out;
 }
 if (typeof module !== 'undefined') module.exports = { expSentence, makeSentences, motiveSets, selfSets, fromMemo, timeText, place, batchim, JOBS, KINDS, PLACES, ROLES, REASONS, PROMISES, EXAMPLES, eul, list };
