@@ -169,20 +169,35 @@ function makeSentences(s) {
   const put = (arr, opts) => arr.push({ t: opts[0], alt: opts, i: 0 });
   const duty = s.duty[0], at = place(s), shop = (s.shop || '').trim(), job = JOBS[s.job], todo = list(s.duty.slice(0, 2)), wish = duty ? `${eul(work(s.duty))} 맡고 싶어` : '일하고 싶어';
   const days = '월화수목금토일'.split('').filter(d => s.days.includes(d)), when = { 토일: '주말', 월화수목금: '평일' }[days.join('')] || list(days.map(d => d + '요일'));
-  // [첫 문장으로 쓸 때, 뒤에 이어 쓸 때]
-  const R = {
-    '집이 가까움': [[`집에서 가까워 다니기 편한 ${at}에서 ${wish} 지원했습니다.`, `집에서 다니기 좋아 ${at}에 지원했습니다.`], ['집이 가까워 출근 시간을 지키기에도 좋습니다.', '집에서 가까워 오가는 시간이 짧습니다.']],
-    '시간이 맞음': [[when ? `${when}에 일할 수 있어 ${at}에 지원했습니다.` : `근무 시간이 제 일정과 맞아 ${at}에 지원했습니다.`, `${at}의 근무 시간이 제 일정과 맞아 지원했습니다.`], [when ? `근무 시간도 제 일정과 맞아 ${when}에 일할 수 있습니다.` : '근무 시간도 제 일정과 맞습니다.', when ? `${when}에 일할 수 있습니다.` : '근무 시간이 제 일정과 잘 맞습니다.']],
-    '자주 가는 곳': [[`평소 자주 가던 ${at}에서 직접 일해 보고 싶어 지원했습니다.`, `평소 ${at}에 자주 다녀 익숙해서 지원했습니다.`], [`평소에도 ${eul(at)} 자주 이용합니다.`, `평소에도 ${at}에 자주 갑니다.`]],
-    '일을 배우고 싶음': [[duty ? `${at}에서 ${work([duty])}부터 배우고 싶어 지원했습니다.` : `${at}에서 하는 일을 배우고 싶어 지원했습니다.`, `${at}에서 하는 일을 하나씩 배우고 싶어 지원했습니다.`], [duty ? `${work([duty])}부터 제대로 배우고 싶습니다.` : `${at}에서 하는 일을 하나씩 배우고 싶습니다.`, '맡은 일은 처음부터 제대로 배우고 싶습니다.']],
-    '사람 대하는 일이 좋음': job.guest ? [[`사람을 대하는 일을 좋아해 ${at}에 지원했습니다.`, `손님을 대하는 일을 하고 싶어 ${at}에 지원했습니다.`], ['평소 사람을 대하는 일을 좋아해 이 일이 잘 맞을 것 같습니다.', '손님을 대하는 일도 해 보고 싶었습니다.']]
-      : [[`사람들과 함께하는 일을 좋아해 ${at}에 지원했습니다.`, `여러 사람과 함께 일하고 싶어 ${at}에 지원했습니다.`], ['사람들과 함께하는 일을 좋아합니다.', '여러 사람과 함께 일하고 싶습니다.']],
-    '생활비를 벌고 싶음': [['생활비를 직접 벌고 싶어 지원했습니다.', '제 힘으로 생활비를 마련하고 싶어 지원했습니다.'], ['이 일을 하며 생활비도 제 힘으로 벌고 싶습니다.', '필요한 돈은 제가 일해서 마련하고 싶습니다.']],
-  };
-  const want = `${at}에서 ${wish} 지원했습니다.`;
-  if ((s.post || '').trim() && (shop || todo)) put(motive, [`${shop ? shop + '의 ' : ''}채용공고를 보고, ${wish} 지원했습니다.`, want]);
-  else if (shop) put(motive, [want]);
-  s.reasons.forEach(r => put(motive, R[r][motive.length ? 1 : 0]));
+  const lead = (s.post || '').trim() && (shop || todo), who = shop ? shop + '의 ' : '';
+  const has = r => s.reasons.includes(r);
+  if (!s.reasons.length) {
+    if (lead) put(motive, [`${who}채용공고를 보고, ${wish} 지원했습니다.`, `${at}에서 ${wish} 지원했습니다.`]);
+    else if (shop) put(motive, [`${at}에서 ${wish} 지원했습니다.`]);
+  } else {
+    // 이유를 하나씩 나열하지 않고 말하듯 잇는다. [이어 주는 말, 끝맺는 말]
+    if (lead) put(motive, [`${who}채용공고를 보고 지원했습니다.`, `${who}채용공고를 보고 연락드립니다.`]);
+    const facts = [
+      has('자주 가는 곳') && [`평소 ${eul(at)} 자주 이용했고`, `평소 ${eul(at)} 자주 이용해 익숙합니다.`],
+      has('시간이 맞음') && (when ? [`${when}에 일할 수 있고`, `${when}에 일할 수 있습니다.`] : ['근무 시간이 제 일정과 맞고', '근무 시간이 제 일정과 맞습니다.']),
+      has('집이 가까움') && ['집에서 가깝고', '집에서 가까워 다니기 좋습니다.'],
+    ].filter(Boolean);
+    if (facts.length) {
+      const l = facts.map((x, i) => i === facts.length - 1 ? x[1] : x[0]);
+      if (l.length > 1) l[l.length - 1] = l[l.length - 1].replace('집에서 ', '집에서도 ');
+      put(motive, [l.join(', ')]);
+    }
+    const learn = has('일을 배우고 싶음');
+    const wants = [
+      duty ? `${eul(work(s.duty))} ${learn ? '제대로 배우고' : '맡고'} 싶` : learn ? '일을 제대로 배우고 싶' : '',
+      has('사람 대하는 일이 좋음') ? (job.guest ? '손님을 대하는 일을 해 보고 싶' : '여러 사람과 함께 일해 보고 싶') : '',
+      has('생활비를 벌고 싶음') ? '생활비도 직접 벌고 싶' : '',
+    ].filter(Boolean);
+    if (!wants.length) wants.push(`${at}에서 일해 보고 싶`);
+    const two = wants.slice(0, 2).join('고, ').replace(/^생활비도/, '생활비를'), end = lead ? '' : `${at}에 `;
+    put(motive, [`${two}어 ${end}지원하게 되었습니다.`, `${two}어 ${end}지원했습니다.`]);
+    if (wants[2]) put(motive, [`또 ${wants[2]}습니다.`]);
+  }
   if (s.reasonFree.trim()) put(motive, [endDot(s.reasonFree.trim())]);
 
   // 고른 '지킬 것'과 겹치는 말은 메모 문장에서 뺀다. 성격은 앞에, 겪은 일은 뒤에 둔다
@@ -214,11 +229,11 @@ function makeSentences(s) {
   expList(s.actFree).forEach(x => put(self, [x]));
   self.push(...memo.filter(x => x.ex));
   // 적은 경험 바로 뒤에 다짐이 붙지 않게 종류별 약속은 경험 앞에 둔다
-  if (kind && self.length) self.splice(at0, 0, { t: kind.say[0], alt: kind.say, i: 0 });
+  if (kind && self.length) { const say = kind.say.map(x => x.includes('때') ? x : '일할 때는 ' + x); self.splice(at0, 0, { t: say[0], alt: say, i: 0 }); }
   // 지킬 것은 두 개씩 한 문장으로 묶는다
   const vow = p => PROMISES[p];
   const vows = s.promises.filter(p => PROMISES[p]).map(vow);
-  for (let i = 0; i < vows.length; i += 2) put(self, vows[i].map((x, j) => vows[i + 1] ? `${x.replace('겠습니다.', '고,')} ${vows[i + 1][j]}` : x));
+  for (let i = 0; i < vows.length; i += 2) put(self, vows[i].map((x, j) => (i ? '또 ' : self.length ? '무엇보다 ' : '') + (vows[i + 1] ? `${x.replace('겠습니다.', '고,')} ${vows[i + 1][j]}` : x)));
   // 고객센터에서는 손님 대신 고객이라 쓴다. 직접 적은 말(경력, 경험, 메모, 지원 이유)은 그대로 둔다
   if (s.job === '고객센터') [...motive, ...self].filter(x => x.alt.length > 1 && !/(?:맡았|담당했)습니다/.test(x.t)).forEach(x => { x.t = x.t.replace(/손님/g, '고객'); x.alt = x.alt.map(a => a.replace(/손님/g, '고객')); });
   return { m: motive, s: self };
@@ -319,7 +334,7 @@ function fromMemo(text) {
       const e = END.find(([r]) => r.test(x));
       if (e) v = x.replace(e[0], e[1]);
       else if (/경험$/.test(x)) v = `${x}이 있습니다`;
-      else if (/(?:부|동아리)$/.test(x)) v = `${x}에서 활동했습니다`;
+      else if (/(?:부|동아리)$/.test(x)) v = `${x}에서 활동했던 것처럼 여러 사람과 잘 어울려 일하겠습니다`;
       else if (/(?:자격증|면허)$/.test(x)) v = `${eul(x)} 가지고 있습니다`;
       else v = `평소 ${x}에 관심이 있습니다`;
     }
