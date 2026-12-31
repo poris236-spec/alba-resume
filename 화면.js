@@ -102,7 +102,7 @@ const PAGE = [
      <div class="two"><label>입학<input type="month" data-e="${i}.from" value="${esc(e.from)}"></label><label>졸업 (예정)<input type="month" data-e="${i}.to" value="${esc(e.to)}"></label></div>
      <div class="chips" style="margin-top:12px">${['재학', '휴학', '졸업 예정', '졸업', '중퇴'].map(v => chip('state.' + i, v, e.state === v)).join('')}</div>
      ${S.edu.length > 1 ? `<p><button class="mini" data-act="rdel" data-g="edu" data-i="${i}">지우기</button></p>` : ''}</div>`).join('')}<p><button class="mini" data-act="radd" data-g="edu">학교 추가</button></p>
-   <h2>자격증 <small>없으면 넘어가기</small></h2>${S.cert.map((c, i) => `<div class="box"><div class="two"><input data-r="${i}.name" value="${esc(c.name)}" placeholder="예: 운전면허 2종 보통" aria-label="자격증 이름"><input data-r="${i}.org" value="${esc(c.org)}" placeholder="발급 기관" aria-label="발급 기관"></div><label>취득일<input type="month" data-r="${i}.date" value="${esc(c.date)}"></label>${S.cert.length > 1 ? `<p><button class="mini" data-act="rdel" data-g="cert" data-i="${i}">지우기</button></p>` : ''}</div>`).join('')}<p><button class="mini" data-act="radd" data-g="cert">자격증 추가</button></p>`,
+   <h2>자격증 <small>없으면 넘어가기</small></h2>${S.cert.map((c, i) => `<div class="box"><div class="two"><input data-r="${i}.name" value="${esc(c.name)}" placeholder="예: 운전면허 2종 보통" aria-label="자격증 이름"><input data-r="${i}.org" value="${esc(c.org)}" placeholder="발급 기관" aria-label="발급 기관"></div>${S.cert.length > 1 ? `<p><button class="mini" data-act="rdel" data-g="cert" data-i="${i}">지우기</button></p>` : ''}</div>`).join('')}<p><button class="mini" data-act="radd" data-g="cert">자격증 추가</button></p>`,
   () => `<h1>일해 본 적이 있습니까?</h1>
    <div class="chips">${chip('had', '1', S.had === true, '있음')}${chip('had', '0', S.had === false, '처음')}</div>
    ${S.had === true ? S.career.map((c, i) => `<div class="box"><h3>일한 곳 ${i + 1}</h3>
@@ -192,13 +192,13 @@ function resume(S) {
   info[0].push({ t: '사진', photo: 1, rs: 5 });
   const edu = S.edu.filter(e => e.school.trim()).map(e => [e.school.trim(), span(e), [e.major.trim(), e.state].filter(Boolean).join(' / ')]);
   const car = S.had ? S.career.filter(c => c.place.trim()).map(c => [c.place.trim(), span(c), c.work.join(', ')]) : S.had === false ? [['경력 없음', '', '']] : [];
-  const cert = S.cert.filter(c => c.name.trim()).map(c => [c.name.trim(), ym(c.date), c.org.trim()]);
+  const cert = S.cert.filter(c => c.name.trim()).map(c => [c.name.trim(), c.org.trim()]);
   const say = k => S.out ? S.out[k].map(x => x.t).join(' ') : '';
   const long = (name, k, height) => Object.assign([h(name), v(say(k), { cs: 4, long: 1, key: k })], { h: height });
   const time = S.from && S.from === S.to ? timeText({ ...S, from: '', to: '' }) : timeText(S);
   const d = new Date();
   return { photo: S.photo,
-    tables: [[...info, ...block('학력사항', ['학교명', '기간', '전공 / 상태'], fill(edu, 2)), ...block('경력사항', ['근무처', '기간', '주요 업무'], fill(car, 5)).map(r => Object.assign(r, { h: 500 })), ...block('자격증', ['자격증명', '취득일', '발급 기관'], fill(cert, 2)), long('지원동기', 'm', 1700), long('자기소개', 's', 2300)],
+    tables: [[...info, ...block('학력사항', ['학교명', '기간', '전공 / 상태'], fill(edu, 2)), ...block('경력사항', ['근무처', '기간', '주요 업무'], fill(car, 5)).map(r => Object.assign(r, { h: 500 })), [h('자격증', { rs: 3 }), h('자격증명', { cs: 2 }), h('발급 기관', { cs: 2 })], ...fill(cert, 2).map(r => [v(r && r[0], { cs: 2 }), v(r && r[1], { cs: 2 })]), long('지원동기', 'm', 1700), long('자기소개', 's', 2300)],
       [['근무 가능', time], ['시작 가능일', ym(S.start)], ['희망 시급', S.wage.trim()]].map(([a, b]) => [h(a), v(b, { cs: 4 })])],
     foot: ['상기 내용은 사실과 같습니다.', `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일    지원자  ${S.name.trim() || '            '}  (인)`] };
 }
