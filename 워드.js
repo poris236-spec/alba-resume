@@ -30,7 +30,7 @@ function docxParts(doc) {
   const b = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="6" w:space="0" w:color="555555"/>`).join('');
   const cell = (c, at, merge) => {
     const w = GRID.slice(at, at + (c.cs || 1)).reduce((n, v) => n + v, 0);
-    const body = merge === 'continue' ? p('') : c.photo && doc.photo ? p(pic, mid) : p(run(c.t || '', (c.head ? '<w:b/>' : '') + SZ), c.long ? '<w:spacing w:before="60" w:after="60" w:line="320" w:lineRule="auto"/>' : c.head || c.photo || c.mid ? mid : '');
+    const body = merge === 'continue' ? p('') : c.photo && doc.photo ? p(pic, mid) : p(run(c.t || '', (c.head ? '<w:b/>' : '') + SZ), c.long ? '<w:spacing w:before="60" w:after="60" w:line="320" w:lineRule="auto"/>' : '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' + (c.head || c.photo || c.mid ? mid : ''));
     return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${c.cs > 1 ? `<w:gridSpan w:val="${c.cs}"/>` : ''}${merge ? `<w:vMerge w:val="${merge}"/>` : ''}${c.head ? '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>' : ''}<w:vAlign w:val="${c.long ? 'top' : 'center'}"/></w:tcPr>${body}</w:tc>`;
   };
   const table = rows => {
@@ -44,17 +44,17 @@ function docxParts(doc) {
         if (c.rs > 1) open[at] = { c, left: c.rs - 1 };
         out += cell(c, at, c.rs > 1 ? 'restart' : ''); at += c.cs || 1;
       }
-      return `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${row.h || 420}" w:hRule="atLeast"/></w:trPr>${out}</w:tr>`;
+      return `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${row.h >= 1000 ? Math.round(row.h * 0.85) : row.h || 420}" w:hRule="atLeast"/></w:trPr>${out}</w:tr>`;
     }).join('');
     return `<w:tbl><w:tblPr><w:tblW w:w="9860" w:type="dxa"/><w:tblBorders>${b}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${GRID.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${tr}</w:tbl>`;
   };
   const body = p(run('이  력  서', '<w:b/><w:sz w:val="44"/>'), '<w:spacing w:after="240"/>' + mid) + doc.tables.map(table).join(p('', '<w:spacing w:after="0" w:line="160" w:lineRule="exact"/>'))
-      + doc.foot.map((f, i) => p(run(f, SZ), `<w:spacing w:before="${i ? 80 : 280}" w:after="0"/><w:jc w:val="right"/>`)).join('');
+      + doc.foot.map((f, i) => p(run(f, SZ), `<w:spacing w:before="${i ? 0 : 160}" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="right"/>`)).join('');
   const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', D = 'http://schemas.openxmlformats.org/drawingml/2006/';
   const files = [
     ['[Content_Types].xml', X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
     ['_rels/.rels', X + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`],
-    ['word/document.xml', X + `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${R}" xmlns:wp="${D}wordprocessingDrawing" xmlns:a="${D}main" xmlns:pic="${D}picture"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1020" w:right="1020" w:bottom="850" w:left="1020" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+    ['word/document.xml', X + `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${R}" xmlns:wp="${D}wordprocessingDrawing" xmlns:a="${D}main" xmlns:pic="${D}picture"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="600" w:right="1020" w:bottom="500" w:left="1020" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`],
   ];
   if (doc.photo) files.push(['word/_rels/document.xml.rels', X + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="p1" Type="${R}/image" Target="media/photo.jpg"/></Relationships>`], ['word/media/photo.jpg', Uint8Array.from(atob(doc.photo.split(',')[1]), c => c.charCodeAt(0))]);
   return files;

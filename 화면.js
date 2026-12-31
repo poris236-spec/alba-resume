@@ -198,7 +198,7 @@ function resume(S) {
   const time = S.from && S.from === S.to ? timeText({ ...S, from: '', to: '' }) : timeText(S);
   const d = new Date();
   return { photo: S.photo,
-    tables: [[...info, ...block('학력사항', ['학교명', '기간', '전공 / 상태'], fill(edu, 2)), ...block('경력사항', ['근무처', '기간', '주요 업무'], fill(car, 3)), ...block('자격증', ['자격증명', '취득일', '발급 기관'], fill(cert, 2)), long('지원동기', 'm', 1500), long('자기소개', 's', 2100)],
+    tables: [[...info, ...block('학력사항', ['학교명', '기간', '전공 / 상태'], fill(edu, 2)), ...block('경력사항', ['근무처', '기간', '주요 업무'], fill(car, 5)).map(r => Object.assign(r, { h: 500 })), ...block('자격증', ['자격증명', '취득일', '발급 기관'], fill(cert, 2)), long('지원동기', 'm', 1700), long('자기소개', 's', 2300)],
       [['지원 업무', S.job && [S.shop.trim() || S.kind || S.job, S.duty.join(', ')].filter(Boolean).join(' / ')], ['근무 가능', time], ['시작 가능일', ym(S.start)], ['희망 시급', S.wage.trim()]].map(([a, b]) => [h(a), v(b, { cs: 4 })])],
     foot: ['상기 내용은 사실과 같습니다.', `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일    지원자  ${S.name.trim() || '            '}  (인)`] };
 }
